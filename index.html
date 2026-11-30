@@ -24237,11 +24237,87 @@ let shareCardLoading;
                 console.log('Discord widget live sync note:', err);
             }
         }
+        const DETAILED_CHANGELOG_HTML = {
+            de: `
+                <div class="space-y-4">
+                    <div class="p-3.5 rounded-2xl bg-blue-500/10 border border-blue-500/25">
+                        <div class="font-bold text-blue-400 text-xs uppercase tracking-wider mb-1.5">🎵 Lyrics-Engine, Animation &amp; Vorlesen (TTS)</div>
+                        <ul class="list-disc list-inside space-y-1 text-xs xxs:text-sm text-slate-600 dark:text-slate-300">
+                            <li>Multi-Provider Wort-Sync über Apple Music (TTML), NetEase (YRC) &amp; LRCLIB mit strengem Titel-, Hauptkünstler- &amp; Dauer-Matching (18s/10s Gate).</li>
+                            <li>Neuer Animationsalgorithmus mit Countdown Beat-Dots, flüssigem Wort-für-Wort- &amp; Zeilen-Timing.</li>
+                            <li>Resiliente Suche mit HTTP-429 Exponential Backoff, Non-Aborting Pipeline &amp; Zero-Blur CPU-Entlastung.</li>
+                            <li>Lyrics-Vorlesen (TTS) mit Zeilen-Durchsprache ohne 3-Wort-Stückelung, männlicher Standardstimme, Künstler-Geschlechtserkennung, „Gaming Pick“-Phonetik &amp; sofortigem Stopp.</li>
+                        </ul>
+                    </div>
+                    <div class="p-3.5 rounded-2xl bg-emerald-500/10 border border-emerald-500/25">
+                        <div class="font-bold text-emerald-400 text-xs uppercase tracking-wider mb-1.5">🎬 Spotify Canvas, StandBy &amp; Visuals</div>
+                        <ul class="list-disc list-inside space-y-1 text-xs xxs:text-sm text-slate-600 dark:text-slate-300">
+                            <li>Universeller Spotify Canvas Live-Resolver mit Synchronisation im Cover-Quadrat &amp; Hintergrund.</li>
+                            <li>ReadyState-Schutz &amp; 5s-Watchdog-Selbstheilung gegen Puffer-Schleifen und Spatial-Tilt-Clipping.</li>
+                            <li>Liquid Glass, StandBy-Modus mit OLED-Burn-in-Schutz &amp; Artist-Galerie mit Lightbox-Zoom (100–300%).</li>
+                        </ul>
+                    </div>
+                    <div class="p-3.5 rounded-2xl bg-purple-500/10 border border-purple-500/25">
+                        <div class="font-bold text-purple-400 text-xs uppercase tracking-wider mb-1.5">🤖 Android Widget App (v2.2.4) &amp; Performance</div>
+                        <ul class="list-disc list-inside space-y-1 text-xs xxs:text-sm text-slate-600 dark:text-slate-300">
+                            <li>Authentisches Gamingpig-Logo allein in der oberen rechten Ecke (Spotify-Widget-Stil), Action-Buttons sauber unten rechts.</li>
+                            <li>Cover-Formen (Abgerundet, Vinyl-Kreis, Eckig), Akzentfarben, Transparenz &amp; Widget-Eckenradius mit Live-Vorschau.</li>
+                            <li>JobScheduler-Sync, Hintergrunddaten-/Akku-Hinweis &amp; direkter In-App-Updater mit fester Release-Signatur.</li>
+                            <li>Erstbesuchs-Update-Screen mit echtem Gerätescan (CPU/RAM/Netz), Profil-Optimierung &amp; Boot-Sequenz.</li>
+                        </ul>
+                    </div>
+                </div>
+            `,
+            en: `
+                <div class="space-y-4">
+                    <div class="p-3.5 rounded-2xl bg-blue-500/10 border border-blue-500/25">
+                        <div class="font-bold text-blue-400 text-xs uppercase tracking-wider mb-1.5">🎵 Lyrics Engine, Animation &amp; Read-Aloud (TTS)</div>
+                        <ul class="list-disc list-inside space-y-1 text-xs xxs:text-sm text-slate-600 dark:text-slate-300">
+                            <li>Multi-provider word-sync via Apple Music (TTML), NetEase (YRC) &amp; LRCLIB with strict title, primary-artist &amp; duration gating.</li>
+                            <li>New lyrics animation algorithm with countdown beat dots and smooth word-by-word &amp; line timing.</li>
+                            <li>Low-latency TTS read-aloud with full-line speaking, male default voice, artist gender matching &amp; instant Stop.</li>
+                        </ul>
+                    </div>
+                    <div class="p-3.5 rounded-2xl bg-emerald-500/10 border border-emerald-500/25">
+                        <div class="font-bold text-emerald-400 text-xs uppercase tracking-wider mb-1.5">🎬 Spotify Canvas, StandBy &amp; Visuals</div>
+                        <ul class="list-disc list-inside space-y-1 text-xs xxs:text-sm text-slate-600 dark:text-slate-300">
+                            <li>Spotify Canvas sync in album square &amp; background with ReadyState guard &amp; 5s watchdog self-healing.</li>
+                            <li>Liquid Glass, StandBy Mode with burn-in shift protection &amp; Artist Gallery with 100–300% zoom.</li>
+                        </ul>
+                    </div>
+                    <div class="p-3.5 rounded-2xl bg-purple-500/10 border border-purple-500/25">
+                        <div class="font-bold text-purple-400 text-xs uppercase tracking-wider mb-1.5">🤖 Android Widget App (v2.2.4) &amp; Performance</div>
+                        <ul class="list-disc list-inside space-y-1 text-xs xxs:text-sm text-slate-600 dark:text-slate-300">
+                            <li>Authentic Gamingpig logo placed solo in the top-right corner, with Refresh &amp; Settings cleanly separated.</li>
+                            <li>Custom cover shapes (including Vinyl circle), accent colors, transparency, corner radius &amp; in-app updater.</li>
+                            <li>First-visit update installer with real device scan, profile optimization &amp; boot animation.</li>
+                        </ul>
+                    </div>
+                </div>
+            `
+        };
+        window.setChangelogDetailMode = function(mode) {
+            const compactEl = document.getElementById('changelog-compact-list');
+            const detailEl = document.getElementById('changelog-detailed-list');
+            const btnCompact = document.getElementById('btn-cl-compact');
+            const btnDetail = document.getElementById('btn-cl-detailed');
+            if (!compactEl || !detailEl || !btnCompact || !btnDetail) return;
+            const isDetailed = mode === 'detailed';
+            compactEl.classList.toggle('hidden', isDetailed);
+            detailEl.classList.toggle('hidden', !isDetailed);
+            btnCompact.className = isDetailed
+                ? 'px-3 py-1.5 rounded-lg text-[11px] font-bold text-slate-500 dark:text-slate-400 hover:text-slate-800 dark:hover:text-white transition-all'
+                : 'px-3 py-1.5 rounded-lg text-[11px] font-bold bg-blue-600 text-white shadow transition-all';
+            btnDetail.className = isDetailed
+                ? 'px-3 py-1.5 rounded-lg text-[11px] font-bold bg-blue-600 text-white shadow transition-all'
+                : 'px-3 py-1.5 rounded-lg text-[11px] font-bold text-slate-500 dark:text-slate-400 hover:text-slate-800 dark:hover:text-white transition-all';
+        };
         window.openChangelogModal = function() {
             const modalBody = document.getElementById('modal-body');
             const modalOverlay = document.getElementById('modal-overlay');
             const closeModal = document.getElementById('close-modal');
             if (!modalBody || !modalOverlay) return;
+            const langKey = (currentLang === 'en') ? 'en' : 'de';
             modalBody.innerHTML = `
                 <div class="text-[8px] xxs:text-[10px] sm:text-xs font-black uppercase tracking-widest text-blue-500 mb-2 pr-8 xxs:pr-10 sm:pr-12">${escapeHTML(t('changelog_whats_new'))}</div>
                 <h3 class="text-xl xxs:text-2xl xs:text-3xl sm:text-4xl font-extrabold text-slate-900 dark:text-white mb-2 xxs:mb-3 sm:mb-4 leading-tight">${escapeHTML(t('changelog_release_notes'))}</h3>
@@ -24256,12 +24332,16 @@ let shareCardLoading;
                     </div>
                     <span class="text-pink-500 group-hover:translate-x-1 transition-transform font-bold text-sm">Öffnen</span>
                 </a>
-                <button onclick="speakChangelog()" id="btn-speak-changelog" class="mb-3 xxs:mb-4 sm:mb-6 text-[10px] xxs:text-xs font-bold text-slate-500 dark:text-slate-400 hover:text-blue-500 transition-colors flex items-center gap-1">🔊 Vorlesen</button>
-                <div class="space-y-4 xxs:space-y-5 sm:space-y-8 mb-4 xxs:mb-6 sm:mb-10 max-h-[50vh] overflow-y-auto pr-1">
+                <div class="flex items-center justify-between flex-wrap gap-2 mb-3 xxs:mb-4 sm:mb-6">
+                    <button onclick="speakChangelog()" id="btn-speak-changelog" class="text-[10px] xxs:text-xs font-bold text-slate-500 dark:text-slate-400 hover:text-blue-500 transition-colors flex items-center gap-1">🔊 Vorlesen</button>
+                    <div class="inline-flex items-center p-1 rounded-xl bg-slate-200/80 dark:bg-slate-800/90 border border-slate-300/60 dark:border-white/10">
+                        <button type="button" id="btn-cl-compact" onclick="setChangelogDetailMode('compact')" class="px-3 py-1.5 rounded-lg text-[11px] font-bold bg-blue-600 text-white shadow transition-all">📋 Kompakt</button>
+                        <button type="button" id="btn-cl-detailed" onclick="setChangelogDetailMode('detailed')" class="px-3 py-1.5 rounded-lg text-[11px] font-bold text-slate-500 dark:text-slate-400 hover:text-slate-800 dark:hover:text-white transition-all">🔍 Detailliert</button>
+                    </div>
+                </div>
+                <div id="changelog-compact-list" class="space-y-4 xxs:space-y-5 sm:space-y-8 mb-4 xxs:mb-6 sm:mb-10 max-h-[50vh] overflow-y-auto pr-1">
                     ${PUBLIC_CHANGELOG.map(entry => {
                         const meta = getChangelogTypeMeta()[entry.type] || getChangelogTypeMeta().feature;
-                        // FIX v24.58: items ist jetzt pro Sprache aufgeteilt, passende Sprache
-                        // anhand von currentLang auswählen, Deutsch als Rückfall.
                         const langItems = entry.items[currentLang || 'de'] || entry.items.de;
                         return `
                         <div>
@@ -24275,6 +24355,9 @@ let shareCardLoading;
                             </ul>
                         </div>
                     `;}).join('')}
+                </div>
+                <div id="changelog-detailed-list" class="hidden space-y-5 mb-4 xxs:mb-6 sm:mb-10 max-h-[50vh] overflow-y-auto pr-1">
+                    ${DETAILED_CHANGELOG_HTML[langKey]}
                 </div>
                 <button onclick="document.getElementById('close-modal').click()" class="w-full py-2 xxs:py-3 sm:py-5 bg-blue-600 text-white rounded-xl sm:rounded-[1.5rem] font-bold text-sm xxs:text-base sm:text-lg hover:bg-blue-700 hover:shadow-xl hover:shadow-blue-500/30 transition-all active:scale-95">${escapeHTML(t('modal_understood'))}</button>
             `;
