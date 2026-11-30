@@ -3447,7 +3447,7 @@
             _visitCount++;
             AppStorage.setItem('app_visit_count', String(_visitCount));
             // 🛡️ INSTANT ONBOARDING SHIELD
-            const _currVer = window.ONBOARDING_VERSION = 'v24.245.104 · 2026-11-24';
+            const _currVer = window.ONBOARDING_VERSION = 'v24.245.105 · 2026-11-30';
             const _installedVer = AppStorage.getItem('site_version_installed');
             if (_installedVer !== _currVer) {
                 AppStorage.setItem('site_version_installed', _currVer);
@@ -9884,9 +9884,9 @@ html.gp-android:not(.dark) #ui-controls {
           <div class="gp-upd-logo"><img src="icon-192.png" alt="Gamingpig"></div>
           <div class="gp-upd-gear gp-upd-g1">⚙️</div>
         </div>
-        <div class="gp-upd-pill">Update verfügbar · v24.245.104</div>
-        <h2 style="font-size:22px;font-weight:800;margin-bottom:8px;">Neues Update bereit</h2>
-        <p style="font-size:14px;color:#cbd5e1;line-height:1.55;">Die Wartungsarbeiten sind abgeschlossen. Tippe auf den Button, um dein Gerät zu prüfen und das Update anzuwenden.</p>
+        <div class="gp-upd-pill" id="gp-upd-top-pill">Update verfügbar · v24.245.105</div>
+        <h2 id="gp-upd-top-title" style="font-size:22px;font-weight:800;margin-bottom:8px;">Neues Update bereit</h2>
+        <p id="gp-upd-top-msg" style="font-size:14px;color:#cbd5e1;line-height:1.55;">Die Wartungsarbeiten sind abgeschlossen. Tippe auf den Button, um dein Gerät zu prüfen und das Update anzuwenden.</p>
         <button type="button" class="gp-upd-btn" id="gp-upd-start-btn">⬇️ Update jetzt installieren &amp; optimieren</button>
       </div>
       <div class="gp-upd-card" id="gp-upd-step2" style="display:none;">
@@ -9911,10 +9911,26 @@ html.gp-android:not(.dark) #ui-controls {
     </div>
     <script>
       (function initLiveUpdateInstaller() {
-        var SEEN_KEY = 'gp_live_update_seen_24_245_104';
-        try { if (localStorage.getItem(SEEN_KEY) === '1') return; } catch (e) { return; }
+        var PREV_SEEN_KEY = 'gp_live_update_seen_24_245_104';
+        var SEEN_KEY = 'gp_live_update_seen_24_245_105';
+        var needsBoth = false;
+        try {
+          if (localStorage.getItem(SEEN_KEY) === '1') return;
+          needsBoth = localStorage.getItem(PREV_SEEN_KEY) !== '1';
+        } catch (e) { return; }
         var ov = document.getElementById('gp-upd-overlay');
         if (!ov) return;
+        if (needsBoth) {
+          var topPill = document.getElementById('gp-upd-top-pill');
+          var topTitle = document.getElementById('gp-upd-top-title');
+          var topMsg = document.getElementById('gp-upd-top-msg');
+          if (topPill) topPill.textContent = 'Kombi-Update · v24.245.104 + v24.245.105';
+          if (topTitle) topTitle.textContent = '2 Updates bereit';
+          if (topMsg) topMsg.textContent = 'Du hast das letzte große Update noch nicht installiert. Beide Pakete (v24.245.104 & v24.245.105) werden jetzt nacheinander installiert — die Installation dauert daher etwas länger.';
+        } else {
+          var topMsgSingle = document.getElementById('gp-upd-top-msg');
+          if (topMsgSingle) topMsgSingle.textContent = 'Das neue Update v24.245.105 (inkl. detaillierter Release Notes) ist bereit. Tippe auf den Button, um dein Gerät zu prüfen und das Update anzuwenden.';
+        }
         ov.classList.add('active');
         document.documentElement.classList.add('overflow-hidden');
 
@@ -9947,33 +9963,57 @@ html.gp-android:not(.dark) #ui-controls {
           document.getElementById('gp-upd-step1').style.display = 'none';
           document.getElementById('gp-upd-step2').style.display = 'block';
           var dev = scanDevice();
-          var totalMs = dev.isSlow ? 90000 : 68000;
+          var totalMs = needsBoth
+            ? (dev.isSlow ? 132000 : 102000)
+            : (dev.isSlow ? 62000 : 45000);
           var f = function (r) { return Math.round(totalMs * r); };
           var setP = function (p, s) {
             document.getElementById('gp-upd-fill').style.width = p + '%';
             document.getElementById('gp-upd-pct').textContent = p + '%';
             document.getElementById('gp-upd-step').textContent = s;
           };
-          setP(6, 'Vorbereitung');
+          setP(6, needsBoth ? 'Vorbereitung (2 Pakete)' : 'Vorbereitung');
           setTimeout(function () {
             document.getElementById('gp-upd-badge').textContent = 'Gerätescan';
             document.getElementById('gp-upd-title').textContent = 'Gerät wird gescannt';
             document.getElementById('gp-upd-msg').textContent = 'Hardware, Display und Verbindung werden geprüft, um die App perfekt anzupassen…';
-            document.getElementById('gp-upd-scan').innerHTML = 'CPU-Kerne: ' + dev.cores + ' | RAM: ' + dev.ram + '<br>Netz: ' + dev.net + ' | Benchmark: ' + dev.benchMs + ' ms<br>Profil: ' + dev.label;
-            setP(28, 'Hardware gescannt');
-          }, f(0.14));
+            document.getElementById('gp-upd-scan').innerHTML = 'CPU-Kerne: ' + dev.cores + ' | RAM: ' + dev.ram + '<br>Netz: ' + dev.net + ' | Benchmark: ' + dev.benchMs + ' ms<br>Profil: ' + dev.label + (needsBoth ? '<br>Pakete: v24.245.104 + v24.245.105' : '<br>Paket: v24.245.105');
+            setP(20, 'Hardware gescannt');
+          }, f(0.12));
+
+          if (needsBoth) {
+            setTimeout(function () {
+              document.getElementById('gp-upd-badge').textContent = 'Paket 1 / 2';
+              document.getElementById('gp-upd-title').textContent = 'v24.245.104 wird installiert';
+              document.getElementById('gp-upd-msg').textContent = 'Basis-Update (Lyrics-Engine, Spotify Canvas & TTS-Optimierungen) wird eingerichtet…';
+              setP(42, 'Paket 1/2 · v24.245.104');
+            }, f(0.28));
+            setTimeout(function () {
+              document.getElementById('gp-upd-badge').textContent = 'Paket 2 / 2';
+              document.getElementById('gp-upd-title').textContent = 'v24.245.105 wird installiert';
+              document.getElementById('gp-upd-msg').textContent = 'Detaillierte Release Notes & System-Feinschliff werden angewendet…';
+              setP(68, 'Paket 2/2 · v24.245.105');
+            }, f(0.55));
+            setTimeout(function () {
+              setP(82, 'Cache & Finalisierung');
+              document.getElementById('gp-upd-delay').textContent = '⏳ Beide Updates werden zusammen eingerichtet — das dauert einen Moment länger. Bitte hab noch etwas Geduld.';
+              document.getElementById('gp-upd-delay').style.display = 'block';
+            }, f(0.74));
+          } else {
+            setTimeout(function () {
+              document.getElementById('gp-upd-badge').textContent = 'Optimierung';
+              document.getElementById('gp-upd-title').textContent = 'v24.245.105 wird installiert';
+              document.getElementById('gp-upd-msg').textContent = 'Detaillierte Release Notes & System-Optimierungen werden für dein Gerät eingerichtet…';
+              setP(56, 'Release Notes & Einstellungen');
+            }, f(0.36));
+            setTimeout(function () {
+              setP(80, 'Cache & Finalisierung');
+              document.getElementById('gp-upd-delay').style.display = 'block';
+            }, f(0.64));
+          }
+
           setTimeout(function () {
-            document.getElementById('gp-upd-badge').textContent = 'Optimierung';
-            document.getElementById('gp-upd-title').textContent = 'App wird optimiert';
-            document.getElementById('gp-upd-msg').textContent = 'Die App wird optimiert für das beste Erlebnis auf deinem Gerät…';
-            setP(55, 'Einstellungen angepasst');
-          }, f(0.38));
-          setTimeout(function () {
-            setP(76, 'Cache & Lyrics-Engine');
-            document.getElementById('gp-upd-delay').style.display = 'block';
-          }, f(0.60));
-          setTimeout(function () {
-            document.getElementById('gp-upd-msg').textContent = 'Update installiert! App wird neu gestartet…';
+            document.getElementById('gp-upd-msg').textContent = (needsBoth ? 'Beide Updates installiert! ' : 'Update installiert! ') + 'App wird neu gestartet…';
             setP(100, 'Abgeschlossen');
           }, f(0.95));
           setTimeout(function () {
@@ -9985,7 +10025,10 @@ html.gp-android:not(.dark) #ui-controls {
               document.getElementById('gp-boot-fill').style.width = '100%';
             }, 400);
             setTimeout(function () {
-              try { localStorage.setItem(SEEN_KEY, '1'); } catch (e) {}
+              try {
+                localStorage.setItem(PREV_SEEN_KEY, '1');
+                localStorage.setItem(SEEN_KEY, '1');
+              } catch (e) {}
               bs.classList.remove('active');
               document.documentElement.classList.remove('overflow-hidden');
             }, 2600);
@@ -10140,7 +10183,7 @@ html.gp-android:not(.dark) #ui-controls {
     <div id="footer-bubble" class="fixed z-[91] inline-flex items-center justify-center gap-1.5 sm:gap-3 px-3 sm:px-6 rounded-full bg-slate-900/85 backdrop-blur-xl border border-white/15 shadow-xl text-[10px] xs:text-xs sm:text-sm text-slate-300 select-none opacity-0 pointer-events-none">
         <span id="footer-established" onclick="handleFooterEstablishedTap()" title="© 2026 Gamingpig" class="font-bold tracking-tight text-slate-300 whitespace-nowrap cursor-pointer hover:text-white transition-colors">© 2026 GAMINGPIG</span>
         <span class="text-white/20 select-none">•</span>
-        <span id="footer-version-label" onclick="handleVersionEasterTap()" title="Version v24.245.104 (QA Testversion)" class="font-mono font-bold text-cyan-400 whitespace-nowrap cursor-pointer hover:underline">v24.245.104 (QA Test)</span>
+        <span id="footer-version-label" onclick="handleVersionEasterTap()" title="Version v24.245.105 (Live)" class="font-mono font-bold text-cyan-400 whitespace-nowrap cursor-pointer hover:underline">v24.245.105</span>
         <span class="text-white/20 select-none">•</span>
         <button id="footer-menu-toggle-btn" onclick="toggleFooterMenu()" class="text-emerald-400 hover:text-emerald-300 font-bold flex items-center gap-1 sm:gap-1.5 transition-all px-1.5 sm:px-2 py-1 rounded-full hover:bg-white/10 active:scale-95 whitespace-nowrap cursor-pointer" aria-expanded="false" aria-label="Mehr Menü öffnen">
             <span id="footer-more-label">Mehr</span>
@@ -19091,7 +19134,7 @@ html.gp-android:not(.dark) #ui-controls {
             function updateSettingsSystemUpdateUI(pending) {
                 const currentVer = String(window.ONBOARDING_VERSION || '').split(/[·•]/)[0].replace(/^v/, '').trim();
                 const currEl = document.getElementById('settings-update-current-ver');
-                if (currEl) currEl.textContent = 'Installiert: v' + (currentVer || '24.245.104');
+                if (currEl) currEl.textContent = 'Installiert: v' + (currentVer || '24.245.105');
                 // Veraltete vorgemerkte Updates (Version <= installierte Version) sofort aus dem
                 // Speicher verwerfen, damit kein "Warten auf vX.X.X" mehr angezeigt wird.
                 const currentNum = typeof parseVersionNum === 'function' ? parseVersionNum(currentVer) : 0;
@@ -21452,6 +21495,18 @@ let shareCardLoading;
         // NEU v24.22: um "type" pro Eintrag erweitert (feature/performance/fix), damit die
         // Anzeige kategorisiert werden kann statt nur als flache Liste.
         const PUBLIC_CHANGELOG = [
+        { version: "v24.245.105", date: "30. November 2026", type: "feature", items: {
+                de: [
+                    "🔍 Release Notes Detailliert-Ansicht: Neuer Umschalter zwischen Kompakt & Detailliert direkt im Release-Notes-Modal",
+                    "📦 Kombinierter Update-Installer: Installiert v24.245.104 + v24.245.105 automatisch zusammen, falls das vorherige Update noch fehlt",
+                    "🔊 TTS & Lyrics-Feinschliff: Flüssigere Übergänge, sofortiger Stopp & passendere Stimmenwahl"
+                ],
+                en: [
+                    "🔍 Detailed Release Notes View: New toggle between Compact & Detailed directly inside the Release Notes modal",
+                    "📦 Combined Update Installer: Automatically installs v24.245.104 + v24.245.105 together if the previous update was not yet applied",
+                    "🔊 TTS & Lyrics Polish: Smoother transitions, instant stop & improved voice selection"
+                ]
+        }},
         { version: "v24.245.104", date: "27. November 2026", type: "feature", items: {
                 de: [
                     "🚀 Großes Live-Release: Alle neuen Features & Optimierungen der letzten Wochen jetzt offiziell live!",
@@ -28497,7 +28552,7 @@ Highscores: Breakout: ${breakoutHighScore} | Snake: ${snakeHighScoreVal}`;
                 const baseUrl = window.location.origin + window.location.pathname.replace(/\/$/, '');
                 const config = {
                     name: 'Gamingpig Now-Playing Widget (Android)',
-                    version: '24.245.104',
+                    version: '24.245.105',
                     author: 'Gamingpig',
                     widgetUrl: baseUrl + '/widget.html',
                     shortcutUrl: baseUrl + '/?mode=widget',
@@ -36945,7 +37000,7 @@ window.setLyricsStyle = function(style) {
                 if ('caches' in window) {
                     const keys = await caches.keys().catch(() => []);
                     for (const k of keys) {
-                        if (!k.includes(typeof SW_VERSION !== 'undefined' ? SW_VERSION : '24.245.104')) {
+                        if (!k.includes(typeof SW_VERSION !== 'undefined' ? SW_VERSION : '24.245.105')) {
                             await caches.delete(k).catch(() => {});
                         }
                     }
@@ -37262,7 +37317,7 @@ window.setLyricsStyle = function(style) {
     <div id="qa-sticky-watermark" class="fixed bottom-20 left-4 sm:bottom-24 sm:left-8 z-[90] pointer-events-auto select-none">
         <a href="checklist.html" class="flex items-center gap-2 px-3 py-1.5 rounded-full bg-slate-950/95 border border-cyan-400/60 shadow-lg text-[10px] sm:text-[11px] font-mono font-bold text-cyan-300 hover:scale-105 active:scale-95 transition-transform">
             <span class="w-2 h-2 rounded-full bg-cyan-400 shrink-0 shadow-[0_0_8px_rgba(34,211,238,0.9)]"></span>
-            <span>🧪 QA-TESTUMGEBUNG v24.245.104</span>
+            <span>🧪 QA-TESTUMGEBUNG v24.245.105</span>
         </a>
     </div>
 
