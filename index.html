@@ -3447,7 +3447,7 @@
             _visitCount++;
             AppStorage.setItem('app_visit_count', String(_visitCount));
             // 🛡️ INSTANT ONBOARDING SHIELD
-            const _currVer = window.ONBOARDING_VERSION = 'v24.245.106 · 2026-11-30';
+            const _currVer = window.ONBOARDING_VERSION = 'v24.245.107 · 2026-11-30';
             const _installedVer = AppStorage.getItem('site_version_installed');
             if (_installedVer !== _currVer) {
                 AppStorage.setItem('site_version_installed', _currVer);
@@ -9938,6 +9938,15 @@ html.gp-android:not(.dark) #ui-controls {
             desc: 'Spotify Canvas läuft bei geöffneten Lyrics (auch ohne Songtext) stabil weiter',
             durationMs: 38000,
             slowDurationMs: 50000
+          },
+          {
+            id: '24_245_107',
+            version: 'v24.245.107',
+            key: 'gp_live_update_seen_24_245_107',
+            title: 'Live Auto-Update-Screen & PWA Push',
+            desc: 'Updates erscheinen direkt auf der offenen Seite ohne Reload + Widget-APK-Benachrichtigungen',
+            durationMs: 40000,
+            slowDurationMs: 54000
           }
         ];
 
@@ -9966,10 +9975,12 @@ html.gp-android:not(.dark) #ui-controls {
           return { cores: cores, ram: ram ? ram + ' GB' : 'k.A.', net: net, benchMs: benchMs, label: label, isSlow: profile !== 'high' };
         }
 
-        function startInstallerForPackages(pending, persistSeen) {
-          if (!pending || !pending.length) return;
+        var installerActive = false;
+        function startInstallerForPackages(pending, persistSeen, reloadAfterBoot) {
+          if (!pending || !pending.length || installerActive) return;
           var ov = document.getElementById('gp-upd-overlay');
           if (!ov) return;
+          installerActive = true;
           var step1 = document.getElementById('gp-upd-step1');
           var step2 = document.getElementById('gp-upd-step2');
           var delayEl = document.getElementById('gp-upd-delay');
@@ -10079,6 +10090,21 @@ html.gp-android:not(.dark) #ui-controls {
                     pending.forEach(function (p) { localStorage.setItem(p.key, '1'); });
                   } catch (e) {}
                 }
+                if (reloadAfterBoot) {
+                  window.__userRequestedUpdateReload = true;
+                  if (navigator.serviceWorker && navigator.serviceWorker.getRegistration) {
+                    navigator.serviceWorker.getRegistration().then(function (reg) {
+                      if (reg && reg.waiting) {
+                        reg.waiting.postMessage({ type: 'SKIP_WAITING' });
+                      }
+                      setTimeout(function () { window.location.reload(); }, 250);
+                    }).catch(function () { window.location.reload(); });
+                  } else {
+                    window.location.reload();
+                  }
+                  return;
+                }
+                installerActive = false;
                 bs.classList.remove('active');
                 document.documentElement.classList.remove('overflow-hidden');
               }, 2600);
@@ -10087,18 +10113,65 @@ html.gp-android:not(.dark) #ui-controls {
         }
 
         window.GP_UPDATE_PACKAGES = UPDATE_PACKAGES;
-        window.launchLiveUpdateInstaller = function (mode) {
+        window.launchLiveUpdateInstaller = function (mode, remoteVer) {
           if (mode === 'all') {
-            startInstallerForPackages(UPDATE_PACKAGES.slice(), false);
+            startInstallerForPackages(UPDATE_PACKAGES.slice(), false, false);
           } else if (mode === 'single') {
-            startInstallerForPackages([UPDATE_PACKAGES[UPDATE_PACKAGES.length - 1]], false);
+            startInstallerForPackages([UPDATE_PACKAGES[UPDATE_PACKAGES.length - 1]], false, false);
           } else {
             var pList = UPDATE_PACKAGES.filter(function (p) {
               try { return localStorage.getItem(p.key) !== '1'; } catch (e) { return false; }
             });
-            startInstallerForPackages(pList, true);
+            if (remoteVer && !pList.some(function (p) { return p.version === 'v' + remoteVer || p.version === remoteVer; })) {
+              var cleanVer = String(remoteVer).replace(/^v/, '');
+              pList.push({
+                id: cleanVer.replace(/\./g, '_'),
+                version: 'v' + cleanVer,
+                key: 'gp_live_update_seen_' + cleanVer.replace(/\./g, '_'),
+                title: 'Neues Live-Update',
+                desc: 'Neue App-Version v' + cleanVer + ' wird installiert & aktiviert',
+                durationMs: 40000,
+                slowDurationMs: 54000
+              });
+            }
+            if (pList.length > 0) {
+              startInstallerForPackages(pList, true, mode === 'live_reload');
+            }
           }
         };
+
+        var LOADED_SITE_VERSION = '24.245.107';
+        function cmpVer(a, b) {
+          var pa = String(a || '').replace(/^v/, '').split('.').map(Number);
+          var pb = String(b || '').replace(/^v/, '').split('.').map(Number);
+          for (var i = 0; i < Math.max(pa.length, pb.length); i++) {
+            var da = pa[i] || 0, db = pb[i] || 0;
+            if (da !== db) return da - db;
+          }
+          return 0;
+        }
+        function checkLiveVersionForUpdateScreen() {
+          if (installerActive) return;
+          fetch('version.json?t=' + Date.now(), { cache: 'no-store' })
+            .then(function (r) { return r.ok ? r.json() : null; })
+            .then(function (data) {
+              if (!data || !data.version) return;
+              if (cmpVer(data.version, LOADED_SITE_VERSION) > 0) {
+                window.launchLiveUpdateInstaller('live_reload', data.version);
+              }
+            })
+            .catch(function () {});
+        }
+        window.checkLiveVersionForUpdateScreen = checkLiveVersionForUpdateScreen;
+        setInterval(function () {
+          if (!document.hidden) checkLiveVersionForUpdateScreen();
+        }, 90000);
+        document.addEventListener('visibilitychange', function () {
+          if (!document.hidden) setTimeout(checkLiveVersionForUpdateScreen, 1200);
+        });
+        window.addEventListener('focus', function () {
+          setTimeout(checkLiveVersionForUpdateScreen, 1200);
+        });
 
         var testParam = null;
         try { testParam = new URLSearchParams(window.location.search).get('test_update'); } catch (e) {}
@@ -10267,7 +10340,7 @@ html.gp-android:not(.dark) #ui-controls {
     <div id="footer-bubble" class="fixed z-[91] inline-flex items-center justify-center gap-1.5 sm:gap-3 px-3 sm:px-6 rounded-full bg-slate-900/85 backdrop-blur-xl border border-white/15 shadow-xl text-[10px] xs:text-xs sm:text-sm text-slate-300 select-none opacity-0 pointer-events-none">
         <span id="footer-established" onclick="handleFooterEstablishedTap()" title="© 2026 Gamingpig" class="font-bold tracking-tight text-slate-300 whitespace-nowrap cursor-pointer hover:text-white transition-colors">© 2026 GAMINGPIG</span>
         <span class="text-white/20 select-none">•</span>
-        <span id="footer-version-label" onclick="handleVersionEasterTap()" title="Version v24.245.106 (Live)" class="font-mono font-bold text-cyan-400 whitespace-nowrap cursor-pointer hover:underline">v24.245.106</span>
+        <span id="footer-version-label" onclick="handleVersionEasterTap()" title="Version v24.245.107 (Live)" class="font-mono font-bold text-cyan-400 whitespace-nowrap cursor-pointer hover:underline">v24.245.107</span>
         <span class="text-white/20 select-none">•</span>
         <button id="footer-menu-toggle-btn" onclick="toggleFooterMenu()" class="text-emerald-400 hover:text-emerald-300 font-bold flex items-center gap-1 sm:gap-1.5 transition-all px-1.5 sm:px-2 py-1 rounded-full hover:bg-white/10 active:scale-95 whitespace-nowrap cursor-pointer" aria-expanded="false" aria-label="Mehr Menü öffnen">
             <span id="footer-more-label">Mehr</span>
@@ -19218,7 +19291,7 @@ html.gp-android:not(.dark) #ui-controls {
             function updateSettingsSystemUpdateUI(pending) {
                 const currentVer = String(window.ONBOARDING_VERSION || '').split(/[·•]/)[0].replace(/^v/, '').trim();
                 const currEl = document.getElementById('settings-update-current-ver');
-                if (currEl) currEl.textContent = 'Installiert: v' + (currentVer || '24.245.106');
+                if (currEl) currEl.textContent = 'Installiert: v' + (currentVer || '24.245.107');
                 // Veraltete vorgemerkte Updates (Version <= installierte Version) sofort aus dem
                 // Speicher verwerfen, damit kein "Warten auf vX.X.X" mehr angezeigt wird.
                 const currentNum = typeof parseVersionNum === 'function' ? parseVersionNum(currentVer) : 0;
@@ -19525,7 +19598,11 @@ html.gp-android:not(.dark) #ui-controls {
                     const swNum = typeof parseVersionNum === 'function' ? parseVersionNum(swVer) : 0;
                     const curNum = typeof parseVersionNum === 'function' ? parseVersionNum(currentVer) : 0;
                     if (swVer && currentVer && swNum > curNum) {
-                        showUpdatePrompt('Neue Version v' + swVer + ' verfügbar!', swVer);
+                        if (typeof window.launchLiveUpdateInstaller === 'function') {
+                            window.launchLiveUpdateInstaller('live_reload', swVer);
+                        } else {
+                            showUpdatePrompt('Neue Version v' + swVer + ' verfügbar!', swVer);
+                        }
                     }
                 }
             });
@@ -19541,6 +19618,9 @@ html.gp-android:not(.dark) #ui-controls {
                             // FALL 1: Ein Service Worker wartet bereits im Hintergrund!
                             if (reg.waiting) {
                                 console.log('[SW] Service Worker wartet bereits im Hintergrund.');
+                                if (typeof window.checkLiveVersionForUpdateScreen === 'function') {
+                                    window.checkLiveVersionForUpdateScreen();
+                                }
                                 showUpdatePrompt('Neues Update verfügbar – Jetzt neu laden', null, null);
                             }
 
@@ -19552,6 +19632,9 @@ html.gp-android:not(.dark) #ui-controls {
                                         if (newWorker.state === 'installed') {
                                             if (navigator.serviceWorker.controller) {
                                                 console.log('[SW] Neues Update wartet auf Nutzeraktivierung.');
+                                                if (typeof window.checkLiveVersionForUpdateScreen === 'function') {
+                                                    window.checkLiveVersionForUpdateScreen();
+                                                }
                                                 showUpdatePrompt('Neues Update verfügbar – Jetzt neu laden', null, null);
                                             }
                                         }
@@ -21663,6 +21746,18 @@ let shareCardLoading;
         // NEU v24.22: um "type" pro Eintrag erweitert (feature/performance/fix), damit die
         // Anzeige kategorisiert werden kann statt nur als flache Liste.
         const PUBLIC_CHANGELOG = [
+        { version: "v24.245.107", date: "30. November 2026", type: "feature", items: {
+                de: [
+                    "🔄 Live Auto-Update-Screen: Neue Updates erscheinen jetzt automatisch direkt auf der offenen Seite – ganz ohne manuellen Reload",
+                    "🔔 Standard-PWA-Benachrichtigungen & Widget-APK-Update-Alarme direkt als Android-Systembenachrichtigung",
+                    "📦 Kumulative Mehrpaket-Installation (v24.245.104 bis v24.245.107) mit automatischer Laufzeitverlängerung"
+                ],
+                en: [
+                    "🔄 Live Auto-Update Screen: New updates now appear automatically on the open page without a manual reload",
+                    "🔔 Default-on PWA notifications & Widget APK update alerts delivered as native Android notifications",
+                    "📦 Cumulative multi-package installer (v24.245.104 through v24.245.107) with automatic duration scaling"
+                ]
+        }},
         { version: "v24.245.106", date: "30. November 2026", type: "fix", items: {
                 de: [
                     "🎬 Spotify Canvas im Lyrics-Modus repariert: Kein Pausieren mehr durch Hintergrund-Lock (auch bei Songs ohne gefundenen Songtext) & aktiver 5s-Watchdog",
@@ -28730,7 +28825,7 @@ Highscores: Breakout: ${breakoutHighScore} | Snake: ${snakeHighScoreVal}`;
                 const baseUrl = window.location.origin + window.location.pathname.replace(/\/$/, '');
                 const config = {
                     name: 'Gamingpig Now-Playing Widget (Android)',
-                    version: '24.245.106',
+                    version: '24.245.107',
                     author: 'Gamingpig',
                     widgetUrl: baseUrl + '/widget.html',
                     shortcutUrl: baseUrl + '/?mode=widget',
@@ -37250,7 +37345,7 @@ window.setLyricsStyle = function(style) {
                 if ('caches' in window) {
                     const keys = await caches.keys().catch(() => []);
                     for (const k of keys) {
-                        if (!k.includes(typeof SW_VERSION !== 'undefined' ? SW_VERSION : '24.245.106')) {
+                        if (!k.includes(typeof SW_VERSION !== 'undefined' ? SW_VERSION : '24.245.107')) {
                             await caches.delete(k).catch(() => {});
                         }
                     }
