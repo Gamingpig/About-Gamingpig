@@ -29471,8 +29471,20 @@ window.setLyricsStyle = function(style) {
 
             if (mode === 'lyrics') {
                 [cVideo, mVideo, gVideo, cinemaVideo, cinemaGlowVideo].forEach(v => { if (v && !v.paused) v.pause(); });
-                if (lVideo && lVideo.paused && canvasEnabled && isPlaying && currentCanvasUrl) {
-                    lVideo.play().catch(()=>{});
+                if (lVideo && canvasEnabled && isPlaying && currentCanvasUrl) {
+                    if (lVideo.src !== currentCanvasUrl || lVideo.error) {
+                        lVideo.src = currentCanvasUrl;
+                        lVideo.load();
+                    }
+                    lVideo.muted = true;
+                    lVideo.classList.remove('opacity-0');
+                    lVideo.classList.add('opacity-100');
+                    const lTint = document.getElementById('lyrics-canvas-tint');
+                    if (lTint) {
+                        lTint.classList.remove('opacity-0');
+                        lTint.classList.add('opacity-100');
+                    }
+                    if (lVideo.paused) lVideo.play().catch(()=>{});
                 }
             } else if (mode === 'dashboard') {
                 // ULTRA-LOGISCH: In der aktiven Dashboard-Ansicht laufen Cover-Canvas & Hintergrund synchron
@@ -29835,6 +29847,9 @@ window.setLyricsStyle = function(style) {
 
         function lockVideoPair(master, slave) {
             if (!master || !slave || master === slave) return;
+            // lyrics-canvas-video runs exclusively when canvasVideo is paused (lyrics-open),
+            // so locking its play/pause state to canvasVideo would pause it immediately.
+            if (slave.id === 'lyrics-canvas-video') return;
             if (slave.__isLockedTo === master) return;
             slave.__isLockedTo = master;
 
@@ -29963,8 +29978,8 @@ window.setLyricsStyle = function(style) {
             const lVideo = document.getElementById('lyrics-canvas-video');
             const cBase = document.getElementById('canvas-video');
 
-            // Wenn Dashboard minimiert, StandBy aktiv, Artist-Modal oder Cinema offen: ALLE Karten- und Lyrics-Videos pausieren!
-            if (!isDashboardOpen || isArtistOpen || isCinemaMode || isStandBy || isTabHidden || !isPlaying || !canvasEnabled) {
+            // Wenn Dashboard minimiert (ohne Lyrics), StandBy aktiv, Artist-Modal oder Cinema offen: ALLE Karten- und Lyrics-Videos pausieren!
+            if ((!isDashboardOpen && !isLyricsOpen) || isArtistOpen || isCinemaMode || isStandBy || isTabHidden || !isPlaying || !canvasEnabled) {
                 if (cBase && !cBase.paused) cBase.pause();
                 if (mVideo && !mVideo.paused) mVideo.pause();
                 if (mGlow && !mGlow.paused) mGlow.pause();
@@ -29977,7 +29992,21 @@ window.setLyricsStyle = function(style) {
                 if (cBase && !cBase.paused) cBase.pause();
                 if (mVideo && !mVideo.paused) mVideo.pause();
                 if (mGlow && !mGlow.paused) mGlow.pause();
-                if (lVideo && lVideo.paused) lVideo.play().catch(()=>{});
+                if (lVideo && currentCanvasUrl) {
+                    if (lVideo.src !== currentCanvasUrl || lVideo.error) {
+                        lVideo.src = currentCanvasUrl;
+                        lVideo.load();
+                    }
+                    lVideo.muted = true;
+                    lVideo.classList.remove('opacity-0');
+                    lVideo.classList.add('opacity-100');
+                    const lTint = document.getElementById('lyrics-canvas-tint');
+                    if (lTint) {
+                        lTint.classList.remove('opacity-0');
+                        lTint.classList.add('opacity-100');
+                    }
+                    if (lVideo.paused) lVideo.play().catch(()=>{});
+                }
                 return;
             } else {
                 if (lVideo && !lVideo.paused) lVideo.pause();
@@ -31037,18 +31066,24 @@ window.setLyricsStyle = function(style) {
                 if (canvasEnabled && currentCanvasUrl) {
                     const lcvOpen = document.getElementById('lyrics-canvas-video');
                     const lctOpen = document.getElementById('lyrics-canvas-tint');
-                    if (lcvOpen && canvasVideo) {
+                    if (lcvOpen) {
                         if (trackIsPlaying) {
+                            if (lcvOpen.src !== currentCanvasUrl || lcvOpen.error) {
+                                lcvOpen.src = currentCanvasUrl;
+                                lcvOpen.load();
+                            }
+                            lcvOpen.muted = true;
                             lcvOpen.classList.remove('opacity-0');
                             lcvOpen.classList.add('opacity-100');
                             if (lctOpen) {
                                 lctOpen.classList.remove('opacity-0');
                                 lctOpen.classList.add('opacity-100');
                             }
-                            syncCanvasPlayback(lcvOpen, canvasVideo);
+                            if (canvasVideo) syncCanvasPlayback(lcvOpen, canvasVideo);
                             lcvOpen.play().catch(()=>{});
                         }
                     }
+                    if (typeof applyActiveMediaMode === 'function') applyActiveMediaMode();
                 }
                 // Cover im Lyrics-Header direkt synchronisieren
                 const lmArt = document.getElementById('lyrics-mini-art');
@@ -32308,15 +32343,29 @@ window.setLyricsStyle = function(style) {
             try {
                 const isLyricsActive = mainMusicCard && mainMusicCard.classList.contains('lyrics-open');
                 const isPlayingNow = trackIsPlaying || (typeof isMusicPlaying !== 'undefined' && isMusicPlaying);
-                if (canvasEnabled && isPlayingNow && currentCanvasUrl && isDashboardOpen && !document.hidden) {
+                if (canvasEnabled && isPlayingNow && currentCanvasUrl && (isDashboardOpen || isLyricsActive) && !document.hidden) {
                     if (isLyricsActive) {
-                        const lcv = document.getElementById('lyrics-canvas-video');
-                        if (lcv && lcv.paused) lcv.play().catch(() => {});
                         const cmv = document.getElementById('canvas-media-video');
                         if (cmv && !cmv.paused) cmv.pause();
                         const cgv = document.getElementById('canvas-glow-video');
                         if (cgv && !cgv.paused) cgv.pause();
                         if (canvasVideo && !canvasVideo.paused) canvasVideo.pause();
+                        const lcv = document.getElementById('lyrics-canvas-video');
+                        if (lcv) {
+                            if (lcv.src !== currentCanvasUrl || lcv.error) {
+                                lcv.src = currentCanvasUrl;
+                                lcv.load();
+                            }
+                            lcv.muted = true;
+                            lcv.classList.remove('opacity-0');
+                            lcv.classList.add('opacity-100');
+                            const lct = document.getElementById('lyrics-canvas-tint');
+                            if (lct) {
+                                lct.classList.remove('opacity-0');
+                                lct.classList.add('opacity-100');
+                            }
+                            if (lcv.paused) lcv.play().catch(() => {});
+                        }
                     } else {
                         if (canvasVideo && canvasVideo.paused) canvasVideo.play().catch(() => {});
                         const cmv = document.getElementById('canvas-media-video');
@@ -33927,6 +33976,11 @@ window.setLyricsStyle = function(style) {
                         if (canvasGlowVideo && !canvasGlowVideo.paused) canvasGlowVideo.pause();
                         if (lyricsCanvasVideo) {
                             if (canvasEnabled && isPlaying) {
+                                if (lyricsCanvasVideo.src !== activeCanvasUrl || lyricsCanvasVideo.error) {
+                                    lyricsCanvasVideo.src = activeCanvasUrl;
+                                    lyricsCanvasVideo.load();
+                                }
+                                lyricsCanvasVideo.muted = true;
                                 lyricsCanvasVideo.classList.remove('opacity-0');
                                 lyricsCanvasVideo.classList.add('opacity-100');
                                 if (lyricsCanvasTint) {
@@ -34563,6 +34617,24 @@ window.setLyricsStyle = function(style) {
             }
 
             // 2. Canvas-Resync & Virtualisierungs-Wächter (alle 5s bei aktiver Wiedergabe)
+            if (canvasEnabled && trackIsPlaying && isLyricsOpen && currentCanvasUrl) {
+                const lcv = document.getElementById('lyrics-canvas-video');
+                if (lcv && (lcv.paused || lcv.classList.contains('opacity-0') || lcv.src !== currentCanvasUrl || lcv.error)) {
+                    if (lcv.src !== currentCanvasUrl || lcv.error) {
+                        lcv.src = currentCanvasUrl;
+                        lcv.load();
+                    }
+                    lcv.muted = true;
+                    lcv.classList.remove('opacity-0');
+                    lcv.classList.add('opacity-100');
+                    const lct = document.getElementById('lyrics-canvas-tint');
+                    if (lct) {
+                        lct.classList.remove('opacity-0');
+                        lct.classList.add('opacity-100');
+                    }
+                    if (lcv.paused) lcv.play().catch(() => {});
+                }
+            }
             if (canvasEnabled && trackIsPlaying && isDashboardOpen && !isLyricsOpen) {
                 const cv = document.getElementById('canvas-video');
                 const cmv = document.getElementById('canvas-media-video');
