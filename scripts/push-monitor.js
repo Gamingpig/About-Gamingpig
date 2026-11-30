@@ -691,10 +691,62 @@ async function main() {
         }
     }
 
+    // Check for new Website / Widget APK releases and notify subscribers
+    let currentSiteVersion = state.lastPushedSiteVersion || '';
+    let currentWidgetCode = state.lastPushedWidgetCode || 0;
+    try {
+        const verFile = path.join(__dirname, '..', 'version.json');
+        if (fs.existsSync(verFile)) {
+            const vData = JSON.parse(fs.readFileSync(verFile, 'utf8') || '{}');
+            if (vData.version && vData.version !== currentSiteVersion) {
+                if (currentSiteVersion) {
+                    console.log(`🚀 New website version detected (${currentSiteVersion} -> ${vData.version}), sending push...`);
+                    await sendPushToAll({
+                        broadcastId: `site_update_${vData.version}_${Date.now()}`,
+                        title: `🚀 Gamingpig Update v${vData.version} Live`,
+                        body: (Array.isArray(vData.shortNotes) && vData.shortNotes[0]) || 'Neue Features & Optimierungen sind jetzt verfügbar!',
+                        translations: {
+                            de: { title: `🚀 Gamingpig Update v${vData.version} Live`, body: (Array.isArray(vData.shortNotes) && vData.shortNotes[0]) || 'Neue Features & Optimierungen sind jetzt verfügbar!' },
+                            en: { title: `🚀 Gamingpig Update v${vData.version} Live`, body: 'New features, fixes & improvements are now live!' }
+                        },
+                        url: 'https://gamingpig.github.io/About-Gamingpig/release.html'
+                    });
+                }
+                currentSiteVersion = vData.version;
+            }
+        }
+    } catch (e) { console.warn('Site version push check failed:', e.message); }
+
+    try {
+        const wFile = path.join(__dirname, '..', 'downloads', 'widget_version.json');
+        if (fs.existsSync(wFile)) {
+            const wData = JSON.parse(fs.readFileSync(wFile, 'utf8') || '{}');
+            const wCode = Number(wData.versionCode || 0);
+            if (wCode > 0 && wCode !== currentWidgetCode) {
+                if (currentWidgetCode > 0) {
+                    console.log(`🤖 New Widget APK detected (code ${currentWidgetCode} -> ${wCode} / v${wData.versionName}), sending push...`);
+                    await sendPushToAll({
+                        broadcastId: `widget_update_${wCode}_${Date.now()}`,
+                        title: `🤖 Android Widget Update v${wData.versionName || wCode}`,
+                        body: wData.notes || 'Eine neue Version der Gamingpig Widget App (.apk) ist zum Download bereit!',
+                        translations: {
+                            de: { title: `🤖 Android Widget Update v${wData.versionName || wCode}`, body: wData.notes || 'Eine neue Version der Gamingpig Widget App (.apk) ist zum Download bereit!' },
+                            en: { title: `🤖 Android Widget Update v${wData.versionName || wCode}`, body: 'A new Gamingpig Widget App (.apk) update is ready to download!' }
+                        },
+                        url: 'https://gamingpig.github.io/About-Gamingpig/downloads/GamingpigWidget.apk'
+                    });
+                }
+                currentWidgetCode = wCode;
+            }
+        }
+    } catch (e) { console.warn('Widget version push check failed:', e.message); }
+
     saveState({
         lastFailures: failures,
         lastChecked: Date.now(),
-        lastStatus: failures.length === 0 ? 'operational' : 'degraded'
+        lastStatus: failures.length === 0 ? 'operational' : 'degraded',
+        lastPushedSiteVersion: currentSiteVersion,
+        lastPushedWidgetCode: currentWidgetCode
     });
 }
 

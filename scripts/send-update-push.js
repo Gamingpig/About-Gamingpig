@@ -25,9 +25,19 @@ async function sendNotificationToAll() {
     }
 
     const payload = {
-        title: '🎯 Update v24.152.0 Live – Gamingpig',
-        body: 'Onboarding-Autostart & zurücksetzbarer Status-Counter sind jetzt live!',
-        broadcastId: 'update_v24_148_0_' + Date.now(),
+        title: '🚀 Update v24.245.106 & Widget v2.2.4 Live – Gamingpig',
+        body: 'Neues Web-Update (Release Notes, Canvas-in-Lyrics-Fix) & Android Widget APK v2.2.4 verfügbar!',
+        translations: {
+            de: {
+                title: '🚀 Update v24.245.106 & Widget v2.2.4 Live – Gamingpig',
+                body: 'Neues Web-Update (Release Notes, Canvas-in-Lyrics-Fix) & Android Widget APK v2.2.4 verfügbar!'
+            },
+            en: {
+                title: '🚀 Update v24.245.106 & Widget v2.2.4 Live – Gamingpig',
+                body: 'New web update (Release Notes, Canvas-in-Lyrics fix) & Android Widget APK v2.2.4 available!'
+            }
+        },
+        broadcastId: 'update_v24_245_106_widget_2_2_4_' + Date.now(),
         url: 'https://gamingpig.github.io/About-Gamingpig/release.html',
         timestamp: Date.now()
     };
@@ -60,12 +70,12 @@ async function sendNotificationToAll() {
             await fetch(`https://ntfy.sh/${topic}`, {
                 method: 'POST',
                 headers: {
-                    'Title': 'Gamingpig v24.152.0 Update Live',
+                    'Title': 'Gamingpig v24.245.106 & Widget v2.2.4 Live',
                     'Priority': 'default',
                     'Tags': 'tada,rocket',
                     'Click': 'https://gamingpig.github.io/About-Gamingpig/release.html'
                 },
-                body: 'Onboarding-Autostart & zurücksetzbarer Status-Counter sind jetzt live!'
+                body: 'Neues Web-Update (Release Notes, Canvas-in-Lyrics-Fix) & Android Widget APK v2.2.4 verfügbar!'
             });
             console.log(`✓ Dispatched to ntfy topic: ${topic}`);
         } catch(e) {

@@ -19412,27 +19412,110 @@ html.gp-android:not(.dark) #ui-controls {
 
             const VAPID_PUBLIC_KEY = PushConfig.vapidPublicKey;
             const PUSH_SYNC_URL = 'https://ntfy.sh/gamingpig_push_sub_vault_9f8a2b3c4d5e';
+            if (AppStorage.getItem('gp_push_auto_sub') === null) {
+                AppStorage.setItem('gp_push_auto_sub', 'true');
+            }
             async function checkAndRestorePushSubscription(reg) {
                 if (!reg || !('pushManager' in reg)) return;
+                if (typeof Notification !== 'undefined' && Notification.permission !== 'granted') return;
                 try {
                     let sub = await reg.pushManager.getSubscription();
-                    if (!sub && AppStorage.getItem('gp_push_auto_sub') === 'true') {
-                        console.log('[Push] Auto-Restoring push subscription...');
+                    if (!sub && AppStorage.getItem('gp_push_auto_sub') !== 'false') {
+                        console.log('[Push] Auto-Subscribing for PWA notifications...');
                         sub = await reg.pushManager.subscribe({
                             userVisibleOnly: true,
                             applicationServerKey: urlB64ToUint8Array(VAPID_PUBLIC_KEY)
                         });
                         if (sub) {
-                            await fetch(PUSH_SYNC_URL, {
-                                method: 'POST',
-                                headers: { 'Content-Type': 'application/json' },
-                                body: JSON.stringify({ action: 'register', sub: sub.toJSON() })
-                            });
+                            const lang = AppStorage.getItem('selectedLanguage') || 'de';
+                            if (window.PushRegistration && typeof window.PushRegistration.register === 'function') {
+                                await window.PushRegistration.register(sub, lang).catch(() => {});
+                            } else {
+                                await fetch(PUSH_SYNC_URL, {
+                                    method: 'POST',
+                                    headers: { 'Content-Type': 'application/json' },
+                                    body: JSON.stringify({ action: 'register', sub: sub.toJSON() })
+                                }).catch(() => {});
+                            }
                         }
+                    }
+                    if (typeof updateNotificationPermissionButtonLabel === 'function') {
+                        updateNotificationPermissionButtonLabel();
                     }
                 } catch(err) {
                     console.warn('[Push] Self-healing subscription error:', err);
                 }
+            }
+
+            async function ensureAutoNotificationPermissionAndSubscribe(reg) {
+                if (!('Notification' in window) || AppStorage.getItem('gp_push_auto_sub') === 'false') return;
+                const tryRequest = async () => {
+                    try {
+                        if (Notification.permission === 'default') {
+                            const res = await Notification.requestPermission();
+                            if (typeof updateNotificationPermissionButtonLabel === 'function') {
+                                updateNotificationPermissionButtonLabel();
+                            }
+                            if (res === 'granted') {
+                                await checkAndRestorePushSubscription(reg);
+                                await checkWidgetApkUpdateAndNotify(reg);
+                            }
+                            return res;
+                        }
+                        if (Notification.permission === 'granted') {
+                            await checkAndRestorePushSubscription(reg);
+                        }
+                    } catch (_) {}
+                    return Notification.permission;
+                };
+
+                const initial = await tryRequest();
+                if (initial === 'default') {
+                    const onFirstTap = async () => {
+                        window.removeEventListener('pointerdown', onFirstTap, true);
+                        window.removeEventListener('click', onFirstTap, true);
+                        await tryRequest();
+                    };
+                    window.addEventListener('pointerdown', onFirstTap, { once: true, capture: true, passive: true });
+                    window.addEventListener('click', onFirstTap, { once: true, capture: true, passive: true });
+                }
+            }
+
+            async function checkWidgetApkUpdateAndNotify(reg) {
+                try {
+                    const res = await fetch('downloads/widget_version.json?t=' + Date.now(), { cache: 'no-store' });
+                    if (!res.ok) return;
+                    const info = await res.json();
+                    if (!info || !info.versionCode) return;
+                    const code = Number(info.versionCode);
+                    const lastCode = Number(AppStorage.getItem('gp_last_seen_widget_code') || 0);
+                    const notifiedKey = 'gp_widget_notified_' + code;
+                    const alreadyNotified = AppStorage.getItem(notifiedKey) === '1';
+
+                    const badgeEl = document.getElementById('widget-apk-version-badge');
+                    if (badgeEl && info.versionName) badgeEl.textContent = 'v' + info.versionName;
+
+                    if (!alreadyNotified && (lastCode === 0 || code > lastCode)) {
+                        AppStorage.setItem('gp_last_seen_widget_code', String(code));
+                        AppStorage.setItem(notifiedKey, '1');
+                        const title = '🤖 Widget App Update v' + (info.versionName || code);
+                        const body = info.notes || 'Neue Android Widget APK verfügbar! Jetzt in den Einstellungen herunterladen.';
+                        if (typeof showToast === 'function') {
+                            showToast(title + ' – ' + body, 7000);
+                        }
+                        if ('Notification' in window && Notification.permission === 'granted' && reg && typeof reg.showNotification === 'function') {
+                            reg.showNotification(title, {
+                                body: body,
+                                icon: 'icon-192.png',
+                                badge: 'icon-192.png',
+                                tag: 'widget-apk-update-' + code,
+                                data: { url: './downloads/GamingpigWidget.apk' }
+                            }).catch(() => {});
+                        }
+                    } else if (lastCode !== code) {
+                        AppStorage.setItem('gp_last_seen_widget_code', String(code));
+                    }
+                } catch (_) {}
             }
 
             navigator.serviceWorker.addEventListener('message', (event) => {
@@ -19483,7 +19566,8 @@ html.gp-android:not(.dark) #ui-controls {
                                 }
                             }).catch(() => {});
 
-                            checkAndRestorePushSubscription(reg);
+                            ensureAutoNotificationPermissionAndSubscribe(reg);
+                            checkWidgetApkUpdateAndNotify(reg);
                         }
                     })
                     .catch((err) => {
