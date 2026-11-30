@@ -258,49 +258,62 @@
       <article class="glass-panel rounded-2xl p-6 border-indigo-500/30">
         <div class="flex items-center justify-between flex-wrap gap-2 mb-3">
           <h3 class="text-lg font-bold text-indigo-300">📦 v24.245.105 · 30. November 2026 (Aktuell)</h3>
-          <span class="px-2.5 py-0.5 rounded-full text-xs font-semibold bg-indigo-500/20 text-indigo-200 border border-indigo-500/30">Release Notes &amp; Updater</span>
+          <span class="px-2.5 py-0.5 rounded-full text-xs font-semibold bg-indigo-500/20 text-indigo-200 border border-indigo-500/30">Release Notes &amp; Kombi-Updater</span>
         </div>
         <ul class="space-y-2 text-sm text-gray-300 list-disc pl-5 leading-relaxed">
-          <li><strong>Release Notes Umschalter (Kompakt / Detailliert):</strong> Sowohl auf dieser Seite als auch im Changelog-Modal auf der Hauptseite umschaltbar.</li>
-          <li><strong>Kombinierter Update-Installer:</strong> Prüft beim Start, ob <code>v24.245.104</code> bereits abgeschlossen wurde. Falls nicht, werden <em>Paket 1/2 (v24.245.104)</em> und <em>Paket 2/2 (v24.245.105)</em> nacheinander mit längerer Fortschritts- &amp; Boot-Sequenz installiert.</li>
-          <li><strong>Service Worker &amp; Cache-Sync:</strong> <code>SW_VERSION</code> und <code>version.json</code> auf <code>24.245.105</code> synchronisiert, damit Updates zuverlässig erkannt werden.</li>
+          <li><strong>Kompakt / Detailliert Umschalter:</strong> Direkt hier auf <code>release.html</code> sowie im Changelog-Modal auf der Hauptseite umschaltbar.</li>
+          <li><strong>Kombinierter Update-Installer:</strong> Prüft beim Start, ob <code>v24.245.104</code> bereits installiert wurde. Wer es noch nicht hatte, erhält beide Pakete (<em>Paket 1/2: v24.245.104</em> + <em>Paket 2/2: v24.245.105</em>) automatisch nacheinander mit längerer Fortschritts- &amp; Boot-Sequenz.</li>
+          <li><strong>Service Worker &amp; Cache-Sync:</strong> <code>SW_VERSION</code> (<code>sw.js</code>), <code>version.json</code> und alle App-Badges auf <code>24.245.105</code> synchronisiert.</li>
         </ul>
       </article>
 
       <article class="glass-panel rounded-2xl p-6 border-emerald-500/30">
         <div class="flex items-center justify-between flex-wrap gap-2 mb-3">
-          <h3 class="text-lg font-bold text-emerald-300">🔊 TTS, Sprachausgabe &amp; Songtext-Vorlesen</h3>
+          <h3 class="text-lg font-bold text-emerald-300">🔊 Sprachausgabe (TTS) &amp; Songtext-Vorlesen</h3>
           <span class="px-2.5 py-0.5 rounded-full text-xs font-semibold bg-emerald-500/20 text-emerald-200 border border-emerald-500/30">Audio Fixes</span>
         </div>
         <ul class="space-y-2 text-sm text-gray-300 list-disc pl-5 leading-relaxed">
-          <li><strong>Songtext-Vorlesen repariert:</strong> Lyrics werden wieder zuverlässig Zeile für Zeile vorgelesen.</li>
-          <li><strong>Aussprache &amp; Stimmenwahl:</strong> „Gamingpig“ wird sauber ausgesprochen (kein „gemingpich gg“ mehr). Standardmäßig wird eine männliche Stimme bevorzugt; bei Songtexten wird – sofern erkennbar – passend zum Künstler bzw. zur Künstlerin gewechselt.</li>
-          <li><strong>Geringere Latenz &amp; sofortiger Stopp:</strong> Stille/Pausen zwischen den einzelnen Audio-Blöcken wurden reduziert und der Stopp-Button bricht die laufende Sprachausgabe sofort ab.</li>
+          <li><strong>Songtext-Vorlesen repariert:</strong> Fehler in <code>speakLyricsSynced()</code> (<code>item = items[i]</code> &amp; <code>try/finally</code>-Schutz) behoben – Lyrics werden wieder zuverlässig vorgelesen.</li>
+          <li><strong>Aussprache &amp; Stimmenwahl:</strong> „Gamingpig“ wird sauber ausgesprochen (kein „gemingpich gg“ mehr). Standardmäßig wird eine männliche Stimme bevorzugt; bei Songtexten wird – sofern am Künstlernamen erkennbar – passend zur Sängerin bzw. zum Sänger gewählt.</li>
+          <li><strong>Weniger Stille &amp; sofortiger Stopp:</strong> Pausen zwischen Audio-Chunks minimiert, Startup-Latenz kompensiert und <code>stopAllTtsPlayback()</code> ergänzt, damit der Stopp-Button laufende Wiedergaben sofort abbricht.</li>
         </ul>
       </article>
 
       <article class="glass-panel rounded-2xl p-6 border-pink-500/30">
         <div class="flex items-center justify-between flex-wrap gap-2 mb-3">
           <h3 class="text-lg font-bold text-pink-300">🚀 v24.245.104 · 27. November 2026 (Großes Live-Release)</h3>
-          <span class="px-2.5 py-0.5 rounded-full text-xs font-semibold bg-pink-500/20 text-pink-200 border border-pink-500/30">Feature-Release</span>
+          <span class="px-2.5 py-0.5 rounded-full text-xs font-semibold bg-pink-500/20 text-pink-200 border border-pink-500/30">Live-Release &amp; Android v2.2.4</span>
         </div>
         <ul class="space-y-2 text-sm text-gray-300 list-disc pl-5 leading-relaxed">
-          <li><strong>Multi-Provider Lyrics:</strong> Apple Music TTML, NetEase &amp; LRCLIB mit strengem Titel-/Künstler-Abgleich, Beat-Dots und Memory-Cache (&lt; 1 ms).</li>
-          <li><strong>Spotify Canvas &amp; StandBy:</strong> Canvas im Cover-Quadrat und Vollbild-Hintergrund mit Watchdog-Sync; StandBy-Modus mit ruhiger Uhrzeit- &amp; Now-Playing-Darstellung.</li>
-          <li><strong>Android Homescreen-Widget (v2.2.4):</strong> Isoliertes Gamingpig-Logo oben rechts, Vinyl-Cover-Option, Akzentfarben, Eckenradius &amp; In-App-Updater.</li>
-          <li><strong>Hardware-Gerätescan &amp; Rollout-Gate:</strong> Automatische Wahl zwischen High-Performance, Balanced Mobile und Eco-Optimiert inkl. Boot-Screen sowie vorbereitetem Zeitzonen-Rollout-Gate (20-Minuten-Staffelung).</li>
+          <li><strong>Gerätescan-Installer &amp; Boot-Screen:</strong> Misst CPU-Kerne, RAM, Netzwerktyp und JS-Benchmark und setzt automatisch das passende Performance-Profil (<em>High-Performance</em>, <em>Balanced Mobile</em> oder <em>Eco-Optimiert</em>).</li>
+          <li><strong>Android Homescreen-Widget App (v2.2.1 → v2.2.4):</strong> Spotify-Style-Layout, Vinyl-Cover-Option, Akzentfarben, Eckenradius, In-App-Updater, Live-Website-Links und isoliertes Gamingpig-Logo oben rechts (30dp/34dp).</li>
+          <li><strong>Zeitzonen-Rollout-Gate &amp; Share-Preview:</strong> Vorbereitetes 20-Minuten-Staffelungs-System nach Kontinenten (<code>js/core/rollout-gate.js</code>) mit externem Cron-Trigger sowie wiederhergestelltes <code>og:image</code> für WhatsApp- &amp; Link-Vorschauen.</li>
+        </ul>
+      </article>
+
+      <article class="glass-panel rounded-2xl p-6 border-cyan-500/30">
+        <div class="flex items-center justify-between flex-wrap gap-2 mb-3">
+          <h3 class="text-lg font-bold text-cyan-300">🎬 v24.245.98 – v24.245.103 · Spotify Canvas, Widgets &amp; Cache</h3>
+          <span class="px-2.5 py-0.5 rounded-full text-xs font-semibold bg-cyan-500/20 text-cyan-200 border border-cyan-500/30">Canvas &amp; Storage</span>
+        </div>
+        <ul class="space-y-2 text-sm text-gray-300 list-disc pl-5 leading-relaxed">
+          <li><strong>Universeller Spotify Canvas Live-Resolver (v24.245.100):</strong> Streamt offizielle Canvas-Videos für beliebige Songs inkl. <code>BUNDLED_CANVAS_DB</code> (0ms Start), Cinema-Glow-Modal (v24.245.99), Custom-Proxy-Setting und Graceful Fallback aufs Album-Cover.</li>
+          <li><strong>Quadrat-Sync, Watchdog &amp; 3D-Fix (v24.245.102):</strong> <code>#canvas-media-video</code> im Cover-Quadrat bleibt synchron mit dem Hintergrund; <code>readyState &gt;= 2</code>-Schutz verhindert Puffer-Schleifen; <code>translateZ(10px)</code> behebt Spatial-Tilt-Verdeckung.</li>
+          <li><strong>Bounded Cache &amp; RAM-Werkzeug (v24.245.101):</strong> LRU-Deckelung (20–30 Einträge) für Canvas-, Cover-, Lyrics- und Artist-Caches, keine Videos im Service-Worker-Cache und neuer Button „Temporären Cache &amp; RAM jetzt leeren“.</li>
+          <li><strong>Widgets &amp; Lyrics-Picker (v24.245.98 &amp; v24.245.103):</strong> Interaktives Widget-Einstellungszentrum, PWA App-Shortcuts (StandBy, Widget, Arcade) sowie 100% blickdichtes Lyrics-Style-Dropdown (<code>#lyrics-style-custom-panel</code>).</li>
         </ul>
       </article>
 
       <article class="glass-panel rounded-2xl p-6 border-amber-500/30">
         <div class="flex items-center justify-between flex-wrap gap-2 mb-3">
-          <h3 class="text-lg font-bold text-amber-300">⚡ Frühere Meilensteine (v24.245.89 – v24.245.103)</h3>
-          <span class="px-2.5 py-0.5 rounded-full text-xs font-semibold bg-amber-500/20 text-amber-200 border border-amber-500/30">Architektur</span>
+          <h3 class="text-lg font-bold text-amber-300">⚡ v24.245.89 – v24.245.90 &amp; Plattform-Basis</h3>
+          <span class="px-2.5 py-0.5 rounded-full text-xs font-semibold bg-amber-500/20 text-amber-200 border border-amber-500/30">Zero-GPU, Galerie &amp; Arcade</span>
         </div>
         <ul class="space-y-2 text-sm text-gray-300 list-disc pl-5 leading-relaxed">
-          <li><strong>Zero-GPU Dashboard Shield:</strong> Pausiert versteckte Videos &amp; Animationen außerhalb des Viewports für maximale Akkulaufzeit.</li>
-          <li><strong>HTTP 429 Rate-Limit Shield &amp; Bounded Cache:</strong> Exponential-Backoff bei API-Limits und speicherbegrenzter Cache.</li>
-          <li><strong>Cyber Arcade Vault &amp; Artist-Galerie:</strong> 16 Retro-Games, Vollbild-Lightbox mit Touch-Pan/Zoom und 6-Sprachen-Support (DE/EN/FR/ES/PT/TR).</li>
+          <li><strong>Zero-GPU Dashboard Shield &amp; 60–144 Hz Lyrics (v24.245.89 / .90):</strong> Multi-Pass-Gaussian-Blurs eliminiert, DOM-Mutationen in <code>animateLineWords()</code> um 95% reduziert, 10ms/12ms Frame-Pacing, GPU-isolierte Equalizer-Balken und reaktivierter Custom Glass Style Picker.</li>
+          <li><strong>Spotify-Künstlergalerie:</strong> Vollständige 640×640 About-Galerie mit 4.5s-Auto-Slideshow, Hover/Touch-Pause, Vollbild-Lightbox mit Pan/Zoom und Custom Dark Scrollbar.</li>
+          <li><strong>StandBy-Modus &amp; Sync-Härtung:</strong> Intelligentes 5s-Fast-Polling beim Songwechsel, <code>stats.fm</code> HTTP-429-Backoff, behobene Fortschritts-Verdopplung und Multi-Provider-Lyrics (Apple Music TTML, NetEase, LRCLIB) mit Beat-Dots.</li>
+          <li><strong>Cyber Arcade Vault &amp; 6 Sprachen:</strong> 16 Retro-Minigames, Live-FPS-HUD, Chiptune-Synth, Hacker-Terminal, Zero-G, Soundboard sowie vollständige Übersetzung in DE, EN, FR, ES, PT und TR.</li>
         </ul>
       </article>
     </div>
