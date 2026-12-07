@@ -8,12 +8,36 @@
   <style>
     body { background: #050814; color: #e2e8f0; font-family: system-ui, -apple-system, sans-serif; }
     .card { background: rgba(15, 23, 42, 0.78); border: 1px solid rgba(255, 255, 255, 0.1); backdrop-filter: blur(18px); }
+    details.info-tile {
+      background: rgba(30, 41, 59, 0.55);
+      border: 1px solid rgba(148, 163, 184, 0.2);
+      border-radius: 0.85rem;
+      transition: border-color 0.2s ease, background 0.2s ease;
+    }
+    details.info-tile[open] {
+      background: rgba(30, 41, 59, 0.85);
+      border-color: rgba(129, 140, 248, 0.45);
+    }
+    details.info-tile > summary {
+      list-style: none;
+      cursor: pointer;
+      user-select: none;
+    }
+    details.info-tile > summary::-webkit-details-marker { display: none; }
+    details.info-tile > summary .tile-arrow {
+      display: inline-block;
+      transition: transform 0.2s ease;
+    }
+    details.info-tile[open] > summary .tile-arrow {
+      transform: rotate(90deg);
+    }
     @media print {
       body { background: #fff !important; color: #0f172a !important; }
       .card { background: #fff !important; border: 1px solid #cbd5e1 !important; color: #0f172a !important; box-shadow: none !important; }
+      details.info-tile { background: #f8fafc !important; border: 1px solid #cbd5e1 !important; }
       .no-print { display: none !important; }
       h1, h2, h3, strong { color: #0f172a !important; }
-      p, li, td, th { color: #1e293b !important; }
+      p, li, td, th, summary { color: #1e293b !important; }
     }
   </style>
 </head>
@@ -26,9 +50,14 @@
         <div class="inline-flex items-center gap-2 px-3 py-1 rounded-full bg-indigo-500/15 border border-indigo-400/30 text-indigo-300 text-xs font-bold uppercase tracking-wider">
           <span>📋 Offizielles Betreuer-Briefing für Artur</span>
         </div>
-        <button onclick="window.print()" class="no-print px-4 py-2 rounded-xl bg-white/10 hover:bg-white/20 border border-white/15 text-xs font-bold text-white transition-all cursor-pointer">
-          🖨️ Als PDF / Druckansicht speichern
-        </button>
+        <div class="no-print flex flex-wrap items-center gap-2">
+          <button id="toggle-all-tiles-btn" onclick="toggleAllInfoTiles()" class="px-4 py-2 rounded-xl bg-indigo-500/20 hover:bg-indigo-500/30 border border-indigo-400/35 text-xs font-bold text-indigo-200 transition-all cursor-pointer">
+            💡 Alle Erklärungen aufklappen
+          </button>
+          <button onclick="window.print()" class="px-4 py-2 rounded-xl bg-white/10 hover:bg-white/20 border border-white/15 text-xs font-bold text-white transition-all cursor-pointer">
+            🖨️ Als PDF / Druckansicht speichern
+          </button>
+        </div>
       </div>
 
       <h1 class="text-3xl sm:text-5xl font-extrabold tracking-tight text-white mb-4">
@@ -42,6 +71,7 @@
         (<code class="text-pink-300">v24.215.0</code>, 12. Oktober 2026) bis zum aktuellen Live-Release
         (<code class="text-emerald-300">v24.245.107</code>, 30. November 2026) – inklusive direkter Vergleichsumgebung,
         Architektur-Entscheidungen, Performance-Messwerten sowie verifizierten Nacht- und Wochenend-Einsätzen aus der Git-Historie.
+        <span class="block mt-2 text-xs text-indigo-300/90">💡 Tipp: Über die aufklappbaren Info-Kacheln unter jedem Punkt werden alle Fachbegriffe (z. B. DOM, Mutationen, Watchdog, GPU-Layer, TTS, PWA) direkt verständlich erklärt.</span>
       </p>
 
       <!-- Direkte Vergleichs-Buttons -->
@@ -129,6 +159,19 @@
           </p>
         </div>
       </div>
+
+      <details class="info-tile p-3.5 text-xs text-slate-300">
+        <summary class="font-bold text-indigo-300 flex items-center gap-2">
+          <span class="tile-arrow">▶</span>
+          <span>ℹ️ Was bedeuten Git-Commit, Rollout-Gate, Cron-Trigger &amp; og:image?</span>
+        </summary>
+        <div class="mt-2.5 pt-2.5 border-t border-white/10 grid grid-cols-1 sm:grid-cols-2 gap-2.5 leading-relaxed">
+          <div><strong class="text-white">Git &amp; Commit-Hash (z. B. <code>ef9730bf47</code>):</strong> Ein Versionskontrollsystem speichert jede Änderung mit fälschungssicherem Zeitstempel und eindeutiger Prüfnummer (Hash).</div>
+          <div><strong class="text-white">Rollout-Gate &amp; Cron-Trigger:</strong> Ein automatischer Zeitplan-Schalter (Cron), der ein Update exakt zur geplanten Uhrzeit (20:00 Uhr) live schaltet.</div>
+          <div><strong class="text-white">og:image (Open Graph):</strong> Das Vorschaubild, das erscheint, wenn man den Link zur App in WhatsApp, Discord oder iMessage teilt.</div>
+          <div><strong class="text-white">APK-Build:</strong> Die fertige Installationsdatei für Android-Smartphones (wie eine <code>.exe</code> unter Windows).</div>
+        </div>
+      </details>
     </section>
 
     <!-- 6 Technische Architektur-Säulen -->
@@ -138,111 +181,310 @@
       </h2>
 
       <div class="grid grid-cols-1 md:grid-cols-2 gap-5">
-        <article class="card rounded-2xl p-6 space-y-2.5">
+        <article class="card rounded-2xl p-6 space-y-3">
           <h3 class="text-base font-bold text-indigo-300">1. Multi-Provider Lyrics &amp; Zero-GPU Engine</h3>
           <ul class="text-sm text-slate-300 space-y-1.5 list-disc pl-5">
             <li>Autonome Songtext-Pipeline über <strong>Apple Music TTML, NetEase &amp; LRCLIB</strong> mit strengem Titel-/Artist-Matching und <code>&lt; 1 ms</code> Memory-Cache.</li>
             <li><strong>-95% DOM-Mutationen</strong> in <code>animateLineWords()</code> durch State-Caching und 10ms/12ms Frame-Pacing für 60–144 Hz Displays.</li>
             <li><strong>Zero-GPU Dashboard Shield:</strong> Eliminierung teurer Multi-Pass-Gaussian-Blurs und GPU-Layer-Isolation via <code>contain: strict</code>.</li>
           </ul>
+          <details class="info-tile p-3 text-xs text-slate-300">
+            <summary class="font-bold text-indigo-300 flex items-center gap-2">
+              <span class="tile-arrow">▶</span>
+              <span>💡 Einfach erklärt: Was sind DOM, DOM-Mutationen &amp; Zero-GPU?</span>
+            </summary>
+            <div class="mt-2.5 pt-2.5 border-t border-white/10 space-y-2 leading-relaxed">
+              <p><strong class="text-white">Was ist das DOM?</strong> Das <em>Document Object Model</em> ist der „Bauplan“ einer Webseite im Arbeitsspeicher des Browsers – jedes Textwort, jeder Button und jedes Bild ist ein DOM-Element.</p>
+              <p><strong class="text-white">Was sind DOM-Mutationen?</strong> Jede Änderung an diesem Bauplan durch JavaScript (z. B. ein Wort einfärben oder eine Klasse ändern). Passiert das 60–144 Mal pro Sekunde unnötig für alle Wörter, muss der Browser das Layout ständig neu berechnen – das macht Handys heiß und kostet Akku. Durch <em>State-Caching</em> werden nur noch geänderte Werte aktualisiert (-95% Schreibvorgänge).</p>
+              <p><strong class="text-white">Zero-GPU-Shield &amp; <code>contain: strict</code>:</strong> Große Weichzeichner (Gaussian Blur) belasten die Grafikeinheit (GPU). Durch <code>contain: strict</code> weiß der Browser, dass Änderungen in einem Bereich den Rest der Seite nicht beeinflussen – er spart sich teure Neuzeichnungen.</p>
+              <p><strong class="text-white">Multi-Provider (TTML / NetEase / LRCLIB):</strong> Statt sich auf eine einzige Songtext-Quelle zu verlassen, fragt die App mehrere Quellen nacheinander ab, bis sie exakt passende, wortgenaue Timestamps findet.</p>
+            </div>
+          </details>
         </article>
 
-        <article class="card rounded-2xl p-6 space-y-2.5">
+        <article class="card rounded-2xl p-6 space-y-3">
           <h3 class="text-base font-bold text-pink-300">2. Spotify Canvas Resolver, Sync &amp; Deadlock-Fix</h3>
           <ul class="text-sm text-slate-300 space-y-1.5 list-disc pl-5">
             <li>Komplette Entfernung werbebehafteter YouTube-Iframes; stattdessen natives <strong>Spotify Canvas</strong> (<code>canvaz.scdn.co</code>) im Cover-Quadrat, Hintergrund &amp; Kino-Modus.</li>
             <li><strong>Watchdog &amp; ReadyState-Schutz:</strong> Verhindert Puffer-Schleifen und korrigiert 3D-Spatial-Tilt-Verdeckung (<code>translateZ(10px)</code>).</li>
             <li><strong>Canvas-in-Lyrics-Fix (v24.245.106):</strong> <code>lockVideoPair()</code>-Pause-Deadlock behoben, sodass Canvas auch bei geöffneten Lyrics (inkl. Songs ohne Text) weiterläuft.</li>
           </ul>
+          <details class="info-tile p-3 text-xs text-slate-300">
+            <summary class="font-bold text-pink-300 flex items-center gap-2">
+              <span class="tile-arrow">▶</span>
+              <span>💡 Einfach erklärt: Iframes, Watchdog &amp; Deadlock?</span>
+            </summary>
+            <div class="mt-2.5 pt-2.5 border-t border-white/10 space-y-2 leading-relaxed">
+              <p><strong class="text-white">YouTube-Iframe:</strong> Ein eingebettetes „Fenster im Fenster“, das eine fremde Webseite (YouTube) lädt. Nachteil: lädt langsam, verbraucht viel RAM und kann Werbung abspielen.</p>
+              <p><strong class="text-white">Spotify Canvas:</strong> Die kurzen, sich wiederholenden Video-Loops hinter Songs direkt von den Spotify-Servern (<code>canvaz.scdn.co</code>) – komplett ohne Werbung.</p>
+              <p><strong class="text-white">Watchdog („Wachhund“):</strong> Ein kleines Überwachungsprogramm im Hintergrund, das merkt, wenn ein Video hängen bleibt, und es automatisch neu anstößt.</p>
+              <p><strong class="text-white">Deadlock (Blockade):</strong> Zwei Funktionen blockieren sich gegenseitig (z. B. eine pausiert das Video, während die andere auf „Play“ wartet) – das Video friert ein. Mit v24.245.106 wurde das gelöst.</p>
+            </div>
+          </details>
         </article>
 
-        <article class="card rounded-2xl p-6 space-y-2.5">
+        <article class="card rounded-2xl p-6 space-y-3">
           <h3 class="text-base font-bold text-emerald-300">3. Sprachausgabe (TTS) &amp; Audio-Engineering</h3>
           <ul class="text-sm text-slate-300 space-y-1.5 list-disc pl-5">
             <li><code>speakLyricsSynced()</code> mit <code>try/finally</code>-Schutz repariert.</li>
             <li>Aussprache-Korrektur für „Gamingpig“, männliche Standardstimme und künstlerabhängige Stimmenwahl bei Songtexten.</li>
             <li>Chunk-Batching, reduzierte Stille zwischen Blöcken, Startup-Latenz-Kompensation und sofortiger Abbruch per <code>stopAllTtsPlayback()</code>.</li>
           </ul>
+          <details class="info-tile p-3 text-xs text-slate-300">
+            <summary class="font-bold text-emerald-300 flex items-center gap-2">
+              <span class="tile-arrow">▶</span>
+              <span>💡 Einfach erklärt: TTS, Chunk-Batching &amp; Latenz-Kompensation?</span>
+            </summary>
+            <div class="mt-2.5 pt-2.5 border-t border-white/10 space-y-2 leading-relaxed">
+              <p><strong class="text-white">TTS (Text-to-Speech):</strong> Die eingebaute Sprachsynthese des Browsers/Geräts, die Texte (z. B. Songtexte oder Release Notes) laut vorliest.</p>
+              <p><strong class="text-white">Chunk-Batching:</strong> Statt jedes Wort einzeln an die Sprach-Engine zu schicken (was unnatürliche Pausen erzeugt), werden sinnvolle Textblöcke gebündelt übergeben.</p>
+              <p><strong class="text-white">Latenz-Kompensation:</strong> Jede Sprach-Engine braucht ein paar Millisekunden Anlaufzeit, bevor der erste Ton kommt. Die App rechnet diese Verzögerung heraus, damit Wort-Highlight und Stimme synchron bleiben.</p>
+              <p><strong class="text-white"><code>try/finally</code>-Schutz:</strong> Garantiert, dass Sperren/Zustände nach dem Vorlesen immer sauber aufgeräumt werden – selbst wenn ein Fehler auftritt.</p>
+            </div>
+          </details>
         </article>
 
-        <article class="card rounded-2xl p-6 space-y-2.5">
+        <article class="card rounded-2xl p-6 space-y-3">
           <h3 class="text-base font-bold text-amber-300">4. Native Android Widget App (v2.2.1 ➔ v2.2.4)</h3>
           <ul class="text-sm text-slate-300 space-y-1.5 list-disc pl-5">
             <li>Eigene installierbare <code>GamingpigWidget.apk</code> mit Spotify-Style-Layout, Vinyl-Cover-Option, Akzentfarben, Eckenradius &amp; In-App-Updater.</li>
             <li>Präzise <code>FrameLayout</code>-Positionierung des isolierten Logos oben rechts (<code>30dp/34dp</code>).</li>
             <li>PWA-gekoppelte <code>widget_version.json</code>-Prüfung mit automatischer Android-Notification bei neuen APK-Versionen.</li>
           </ul>
+          <details class="info-tile p-3 text-xs text-slate-300">
+            <summary class="font-bold text-amber-300 flex items-center gap-2">
+              <span class="tile-arrow">▶</span>
+              <span>💡 Einfach erklärt: Native APK, FrameLayout &amp; dp?</span>
+            </summary>
+            <div class="mt-2.5 pt-2.5 border-t border-white/10 space-y-2 leading-relaxed">
+              <p><strong class="text-white">Native APK:</strong> Eine echte Android-App (in Kotlin/Java gebaut), die direkt auf dem Android-Homescreen ein Live-Widget darstellen kann – etwas, das eine reine Webseite allein nicht darf.</p>
+              <p><strong class="text-white"><code>FrameLayout</code> &amp; <code>dp</code> (Density-independent Pixels):</strong> Ein Android-Container, der Elemente exakt übereinander/an Ecken platziert. <code>dp</code> sorgt dafür, dass das Logo auf jedem Display (egal wie scharf) gleich groß wirkt.</p>
+              <p><strong class="text-white"><code>widget_version.json</code>:</strong> Eine kleine Konfigurationsdatei auf dem Server, durch die Web-App und Android-Widget sofort erkennen, ob eine neuere Widget-Version bereitsteht.</p>
+            </div>
+          </details>
         </article>
 
-        <article class="card rounded-2xl p-6 space-y-2.5">
+        <article class="card rounded-2xl p-6 space-y-3">
           <h3 class="text-base font-bold text-cyan-300">5. Update-Installer, Rollout &amp; Web Push</h3>
           <ul class="text-sm text-slate-300 space-y-1.5 list-disc pl-5">
             <li><strong>Hardware-Gerätescan:</strong> Misst CPU-Kerne, RAM, Netz &amp; JS-Benchmark und setzt automatisch <em>High</em>, <em>Balanced</em> oder <em>Eco</em>.</li>
             <li><strong>Kumulative Update-Queue:</strong> Verpasste Versionen (<code>v24.245.104</code>–<code>.107</code>) werden nacheinander mit angepasster Laufzeit installiert; auf offenen Seiten erscheint der Update-Screen automatisch ohne Reload.</li>
             <li><strong>VAPID Web Push &amp; Monitoring:</strong> Automatisierter GitHub-Actions-Monitor (alle 15 Min.) für API-Ausfälle sowie neue Web- &amp; Widget-Releases.</li>
           </ul>
+          <details class="info-tile p-3 text-xs text-slate-300">
+            <summary class="font-bold text-cyan-300 flex items-center gap-2">
+              <span class="tile-arrow">▶</span>
+              <span>💡 Einfach erklärt: Kumulativer Installer, VAPID Web Push &amp; Eco-Profil?</span>
+            </summary>
+            <div class="mt-2.5 pt-2.5 border-t border-white/10 space-y-2 leading-relaxed">
+              <p><strong class="text-white">Kumulative Update-Queue:</strong> Hat ein Nutzer z. B. 3 Updates verpasst, werden sie nicht übersprungen, sondern geordnet als Paket-Kette nacheinander eingespielt.</p>
+              <p><strong class="text-white">Auto-Trigger ohne Reload:</strong> Die geöffnete Seite erkennt Updates selbstständig im Hintergrund und startet den Update-Bildschirm, ohne dass der Nutzer manuell F5 drücken muss.</p>
+              <p><strong class="text-white">VAPID Web Push:</strong> Kryptografisch signierte Push-Benachrichtigungen über den Browser (wie bei einer nativen App), auch wenn die Seite gerade geschlossen ist.</p>
+              <p><strong class="text-white">Hardware-Gerätescan:</strong> Erkennt schwächere Geräte automatisch und schaltet rechenintensive Effekte herunter (<em>Eco</em>), damit nichts ruckelt.</p>
+            </div>
+          </details>
         </article>
 
-        <article class="card rounded-2xl p-6 space-y-2.5">
+        <article class="card rounded-2xl p-6 space-y-3">
           <h3 class="text-base font-bold text-purple-300">6. StandBy, Galerie, Arcade &amp; QA-Trennung</h3>
           <ul class="text-sm text-slate-300 space-y-1.5 list-disc pl-5">
             <li><strong>640×640 Spotify-Künstlergalerie:</strong> 16-Bilder-Slideshow mit Lightbox-Zoom/Pan und Content-Hash-Deduplizierung.</li>
             <li><strong>StandBy-Modus &amp; Cyber Arcade:</strong> 5s-Fast-Polling beim Songwechsel, 16 Retro-Minigames, Live-FPS-HUD &amp; 6 Sprachen (DE/EN/FR/ES/PT/TR).</li>
             <li><strong>Saubere QA/Live-Trennung:</strong> PIN-geschützte QA-Testumgebung (<code>about-qa</code>) getrennt vom produktiven Live-Repository.</li>
           </ul>
+          <details class="info-tile p-3 text-xs text-slate-300">
+            <summary class="font-bold text-purple-300 flex items-center gap-2">
+              <span class="tile-arrow">▶</span>
+              <span>💡 Einfach erklärt: Deduplizierung, Polling, FPS-HUD &amp; QA?</span>
+            </summary>
+            <div class="mt-2.5 pt-2.5 border-t border-white/10 space-y-2 leading-relaxed">
+              <p><strong class="text-white">Content-Hash-Deduplizierung:</strong> Jedes Bild bekommt einen digitalen Fingerabdruck (Hash). So werden doppelte Fotos aus verschiedenen Quellen automatisch aussortiert.</p>
+              <p><strong class="text-white">Fast-Polling:</strong> Regelmäßiges Nachfragen am Server („Läuft ein neuer Song?“). Kurz vor Song-Ende wird schneller gefragt, damit der Wechsel sofort angezeigt wird.</p>
+              <p><strong class="text-white">FPS-HUD:</strong> Zeigt live die Bilder pro Sekunde (<em>Frames per Second</em>), um Performance direkt messen zu können.</p>
+              <p><strong class="text-white">QA vs. Live:</strong> <em>Quality Assurance</em> (Testumgebung) ist vom öffentlichen Live-System getrennt – neue Features werden erst dort geprüft, bevor sie live gehen.</p>
+            </div>
+          </details>
         </article>
       </div>
     </section>
 
     <!-- Vorher / Nachher Tabelle -->
-    <section class="card rounded-3xl p-6 sm:p-8 overflow-x-auto">
-      <h2 class="text-xl sm:text-2xl font-bold text-white mb-4">⚖️ Direkter Vergleich: Vorher (v24.215.0) vs. Heute (v24.245.107)</h2>
-      <table class="w-full text-left text-sm border-collapse">
-        <thead>
-          <tr class="border-b border-white/15 text-slate-400 text-xs uppercase">
-            <th class="py-3 pr-4">Bereich</th>
-            <th class="py-3 pr-4">Vorher (v24.215.0 · 12. Okt)</th>
-            <th class="py-3">Heute (v24.245.107 · 30. Nov)</th>
-          </tr>
-        </thead>
-        <tbody class="divide-y divide-white/10 text-slate-300">
-          <tr>
-            <td class="py-3 pr-4 font-semibold text-white">Medien / Hintergrund</td>
-            <td class="py-3 pr-4">YouTube-Iframes auf Karte (mit Ads/Overhead)</td>
-            <td class="py-3 text-emerald-300">100% werbefreies Spotify Canvas + Watchdog + Cinema Glow</td>
-          </tr>
-          <tr>
-            <td class="py-3 pr-4 font-semibold text-white">Songtexte &amp; Performance</td>
-            <td class="py-3 pr-4">Basis-Lyrics ohne Zero-GPU-Shield</td>
-            <td class="py-3 text-emerald-300">Multi-Provider Wort-Sync, 60–144 Hz, -95% DOM-Mutationen</td>
-          </tr>
-          <tr>
-            <td class="py-3 pr-4 font-semibold text-white">Sprachausgabe (TTS)</td>
-            <td class="py-3 pr-4">Einfache Vorlesefunktion</td>
-            <td class="py-3 text-emerald-300">Stimmenwahl nach Geschlecht/Künstler, Latenz-Kompensation, Sofort-Stopp</td>
-          </tr>
-          <tr>
-            <td class="py-3 pr-4 font-semibold text-white">Android Widget</td>
-            <td class="py-3 pr-4">Nicht vorhanden</td>
-            <td class="py-3 text-emerald-300">Native APK v2.2.4 + automatische Update-Benachrichtigung</td>
-          </tr>
-          <tr>
-            <td class="py-3 pr-4 font-semibold text-white">Update-System</td>
-            <td class="py-3 pr-4">Einfacher Reload-Hinweis</td>
-            <td class="py-3 text-emerald-300">Gerätescan, kumulativer Installer, Auto-Trigger ohne Reload, Web Push</td>
-          </tr>
-          <tr>
-            <td class="py-3 pr-4 font-semibold text-white">Release Notes</td>
-            <td class="py-3 pr-4">Statisches Modal</td>
-            <td class="py-3 text-emerald-300">Eigene Seite mit Kompakt / Detailliert-Umschalter &amp; TTS-Briefing</td>
-          </tr>
-        </tbody>
-      </table>
+    <section class="card rounded-3xl p-6 sm:p-8 space-y-4">
+      <div>
+        <h2 class="text-xl sm:text-2xl font-bold text-white">⚖️ Direkter Vergleich: Vorher (v24.215.0) vs. Heute (v24.245.107)</h2>
+        <p class="text-xs text-slate-400 mt-1">Klicke in jeder Zeile auf die <span class="text-indigo-300 font-semibold">ℹ️ Erklärung aufklappen</span>-Kachel, falls ein Begriff unklar ist.</p>
+      </div>
+      <div class="overflow-x-auto">
+        <table class="w-full text-left text-sm border-collapse">
+          <thead>
+            <tr class="border-b border-white/15 text-slate-400 text-xs uppercase">
+              <th class="py-3 pr-4">Bereich</th>
+              <th class="py-3 pr-4">Vorher (v24.215.0 · 12. Okt)</th>
+              <th class="py-3">Heute (v24.245.107 · 30. Nov)</th>
+            </tr>
+          </thead>
+          <tbody class="divide-y divide-white/10 text-slate-300">
+            <tr>
+              <td class="py-3.5 pr-4 font-semibold text-white align-top">Medien / Hintergrund</td>
+              <td class="py-3.5 pr-4 align-top">YouTube-Iframes auf Karte (mit Ads/Overhead)</td>
+              <td class="py-3.5 align-top space-y-2">
+                <div class="text-emerald-300 font-medium">100% werbefreies Spotify Canvas + Watchdog + Cinema Glow</div>
+                <details class="info-tile p-2.5 text-xs text-slate-300">
+                  <summary class="font-semibold text-indigo-300 flex items-center gap-1.5">
+                    <span class="tile-arrow">▶</span>
+                    <span>ℹ️ Was bedeuten Iframe, Canvas &amp; Watchdog?</span>
+                  </summary>
+                  <p class="mt-2 pt-2 border-t border-white/10 leading-relaxed">
+                    Ein <strong>Iframe</strong> bettet eine komplette fremde Webseite (YouTube inkl. Werbung &amp; viel Speicherverbrauch) ein. <strong>Spotify Canvas</strong> lädt stattdessen nur den kurzen, werbefreien Video-Loop direkt von Spotify. Der <strong>Watchdog</strong> überwacht das Video im Hintergrund und startet es automatisch neu, falls die Verbindung kurz stockt.
+                  </p>
+                </details>
+              </td>
+            </tr>
+            <tr>
+              <td class="py-3.5 pr-4 font-semibold text-white align-top">Songtexte &amp; Performance</td>
+              <td class="py-3.5 pr-4 align-top">Basis-Lyrics ohne Zero-GPU-Shield</td>
+              <td class="py-3.5 align-top space-y-2">
+                <div class="text-emerald-300 font-medium">Multi-Provider Wort-Sync, 60–144 Hz, -95% DOM-Mutationen</div>
+                <details class="info-tile p-2.5 text-xs text-slate-300">
+                  <summary class="font-semibold text-indigo-300 flex items-center gap-1.5">
+                    <span class="tile-arrow">▶</span>
+                    <span>ℹ️ Was sind DOM, DOM-Mutationen &amp; Zero-GPU-Shield?</span>
+                  </summary>
+                  <p class="mt-2 pt-2 border-t border-white/10 leading-relaxed">
+                    Das <strong>DOM</strong> (<em>Document Object Model</em>) ist der lebendige Bauplan aller sichtbaren Elemente (Texte, Buttons, Boxen) im Browser. <strong>DOM-Mutationen</strong> sind Änderungen daran per Code – z. B. wenn Songtext-Wörter beim Singen umgefärbt werden. Vorher wurden bei jedem Frame zig Elemente unnötig neu beschrieben (hohe CPU-Last, Hitze). Durch Caching sinken diese Schreibzugriffe um <strong>95%</strong>, sodass selbst <strong>144-Hz-Displays</strong> butterweich laufen. Das <strong>Zero-GPU-Shield</strong> entfernt zusätzlich teure Unschärfe-Filter von der Grafikkarte (GPU).
+                  </p>
+                </details>
+              </td>
+            </tr>
+            <tr>
+              <td class="py-3.5 pr-4 font-semibold text-white align-top">Sprachausgabe (TTS)</td>
+              <td class="py-3.5 pr-4 align-top">Einfache Vorlesefunktion</td>
+              <td class="py-3.5 align-top space-y-2">
+                <div class="text-emerald-300 font-medium">Stimmenwahl nach Geschlecht/Künstler, Latenz-Kompensation, Sofort-Stopp</div>
+                <details class="info-tile p-2.5 text-xs text-slate-300">
+                  <summary class="font-semibold text-indigo-300 flex items-center gap-1.5">
+                    <span class="tile-arrow">▶</span>
+                    <span>ℹ️ Was sind TTS &amp; Latenz-Kompensation?</span>
+                  </summary>
+                  <p class="mt-2 pt-2 border-t border-white/10 leading-relaxed">
+                    <strong>TTS</strong> (<em>Text-to-Speech</em>) ist die Vorlese-Stimme. Da die Sprachausgabe beim Start kurz verzögert anläuft (<strong>Latenz</strong>), rechnet die <strong>Latenz-Kompensation</strong> diesen Versatz heraus, damit Textanzeige und Stimme exakt zusammenpassen. Über den <strong>Sofort-Stopp</strong> bricht die Ausgabe ohne Nachlaufen direkt ab.
+                  </p>
+                </details>
+              </td>
+            </tr>
+            <tr>
+              <td class="py-3.5 pr-4 font-semibold text-white align-top">Android Widget</td>
+              <td class="py-3.5 pr-4 align-top">Nicht vorhanden</td>
+              <td class="py-3.5 align-top space-y-2">
+                <div class="text-emerald-300 font-medium">Native APK v2.2.4 + automatische Update-Benachrichtigung</div>
+                <details class="info-tile p-2.5 text-xs text-slate-300">
+                  <summary class="font-semibold text-indigo-300 flex items-center gap-1.5">
+                    <span class="tile-arrow">▶</span>
+                    <span>ℹ️ Was ist eine Native APK?</span>
+                  </summary>
+                  <p class="mt-2 pt-2 border-t border-white/10 leading-relaxed">
+                    Eine <strong>APK</strong> (<em>Android Package</em>) ist eine eigenständige Android-App-Installationsdatei. „Nativ“ bedeutet, sie läuft direkt im Android-System (nicht nur im Browser) und kann dadurch ein echtes Homescreen-Widget darstellen und System-Benachrichtigungen für eigene Updates anzeigen.
+                  </p>
+                </details>
+              </td>
+            </tr>
+            <tr>
+              <td class="py-3.5 pr-4 font-semibold text-white align-top">Update-System</td>
+              <td class="py-3.5 pr-4 align-top">Einfacher Reload-Hinweis</td>
+              <td class="py-3.5 align-top space-y-2">
+                <div class="text-emerald-300 font-medium">Gerätescan, kumulativer Installer, Auto-Trigger ohne Reload, Web Push</div>
+                <details class="info-tile p-2.5 text-xs text-slate-300">
+                  <summary class="font-semibold text-indigo-300 flex items-center gap-1.5">
+                    <span class="tile-arrow">▶</span>
+                    <span>ℹ️ Was bedeuten Gerätescan, kumulativ &amp; Web Push?</span>
+                  </summary>
+                  <p class="mt-2 pt-2 border-t border-white/10 leading-relaxed">
+                    Der <strong>Gerätescan</strong> prüft CPU, RAM und Geschwindigkeit, um das passende Leistungsprofil (High/Balanced/Eco) zu wählen. <strong>Kumulativ</strong> heißt: Hat ein Nutzer mehrere Updates verpasst, werden sie geordnet nacheinander eingespielt. <strong>Auto-Trigger ohne Reload</strong> startet das Update im offenen Tab selbstständig, und <strong>Web Push</strong> informiert den Nutzer per Browser-Benachrichtigung über neue Versionen.
+                  </p>
+                </details>
+              </td>
+            </tr>
+            <tr>
+              <td class="py-3.5 pr-4 font-semibold text-white align-top">Release Notes</td>
+              <td class="py-3.5 pr-4 align-top">Statisches Modal</td>
+              <td class="py-3.5 align-top space-y-2">
+                <div class="text-emerald-300 font-medium">Eigene Seite mit Kompakt / Detailliert-Umschalter &amp; TTS-Briefing</div>
+                <details class="info-tile p-2.5 text-xs text-slate-300">
+                  <summary class="font-semibold text-indigo-300 flex items-center gap-1.5">
+                    <span class="tile-arrow">▶</span>
+                    <span>ℹ️ Was ist ein statisches Modal vs. eigene Seite?</span>
+                  </summary>
+                  <p class="mt-2 pt-2 border-t border-white/10 leading-relaxed">
+                    Ein <strong>Modal</strong> ist ein kleines Pop-up-Fenster über der Hauptseite – bei 30+ Releases wird das schnell unübersichtlich. Die neue <strong>eigene Seite</strong> (<code>release.html</code>) lässt sich direkt verlinken, zwischen Kurzfassung (<em>Kompakt</em>) und Entwicklerdetails (<em>Detailliert</em>) umschalten und per TTS komplett vorlesen.
+                  </p>
+                </details>
+              </td>
+            </tr>
+          </tbody>
+        </table>
+      </div>
+    </section>
+
+    <!-- Kompaktes Fachbegriffs-Glossar A-Z -->
+    <section class="card rounded-3xl p-6 sm:p-8 space-y-4">
+      <h2 class="text-xl sm:text-2xl font-bold text-white flex items-center gap-2">
+        <span>📖</span> Schnell-Glossar: Wichtige Begriffe auf einen Blick
+      </h2>
+      <div class="grid grid-cols-1 md:grid-cols-2 gap-3 text-xs text-slate-300">
+        <details class="info-tile p-3.5">
+          <summary class="font-bold text-white flex items-center gap-2">
+            <span class="tile-arrow">▶</span>
+            <span>DOM &amp; DOM-Mutationen</span>
+          </summary>
+          <p class="mt-2 pt-2 border-t border-white/10 leading-relaxed">
+            Das <strong>DOM</strong> ist die Baumstruktur aller Elemente einer Webseite im Speicher. Jede Änderung daran per JavaScript (Text tauschen, Klasse setzen, Stil ändern) ist eine <strong>DOM-Mutation</strong>. Weniger Mutationen = deutlich weniger CPU-Last, weniger Hitze und flüssigere Animationen.
+          </p>
+        </details>
+        <details class="info-tile p-3.5">
+          <summary class="font-bold text-white flex items-center gap-2">
+            <span class="tile-arrow">▶</span>
+            <span>GPU-Layer &amp; Blur-Overhead</span>
+          </summary>
+          <p class="mt-2 pt-2 border-t border-white/10 leading-relaxed">
+            Hintergrund-Weichzeichner (<code>backdrop-filter: blur</code>) müssen bei jedem Frame von der Grafikeinheit (<strong>GPU</strong>) neu berechnet werden. Das <strong>Zero-GPU-Shield</strong> reduziert diese Effekte gezielt und isoliert Bereiche mit <code>contain: strict</code>.
+          </p>
+        </details>
+        <details class="info-tile p-3.5">
+          <summary class="font-bold text-white flex items-center gap-2">
+            <span class="tile-arrow">▶</span>
+            <span>PWA &amp; Service Worker</span>
+          </summary>
+          <p class="mt-2 pt-2 border-t border-white/10 leading-relaxed">
+            Eine <strong>Progressive Web App (PWA)</strong> ist eine Webseite, die sich wie eine installierte App verhält. Der <strong>Service Worker</strong> ist ein Hintergrund-Skript, das Dateien zwischenspeichert (Caching) und Push-Nachrichten empfangen kann.
+          </p>
+        </details>
+        <details class="info-tile p-3.5">
+          <summary class="font-bold text-white flex items-center gap-2">
+            <span class="tile-arrow">▶</span>
+            <span>API, Polling &amp; Memory-Cache</span>
+          </summary>
+          <p class="mt-2 pt-2 border-t border-white/10 leading-relaxed">
+            Eine <strong>API</strong> ist die Datenschnittstelle zum Server (z. B. welcher Song gerade läuft). <strong>Polling</strong> ist das regelmäßige Abfragen dieser Schnittstelle. Ein <strong>Memory-Cache</strong> hält bereits geladene Daten (z. B. Songtexte) im Arbeitsspeicher bereit, sodass sie in unter <code>1 ms</code> sofort verfügbar sind.
+          </p>
+        </details>
+      </div>
     </section>
 
     <footer class="text-center text-xs text-slate-500 pb-8">
       Erstellt am 30. November 2026 • Quelle: Verifizierte Git-Historie von <code class="text-slate-400">Gamingpig/About-Gamingpig</code>
     </footer>
   </div>
+
+  <script>
+    function toggleAllInfoTiles() {
+      const tiles = Array.from(document.querySelectorAll('details.info-tile'));
+      const btn = document.getElementById('toggle-all-tiles-btn');
+      const shouldOpen = tiles.some(t => !t.open);
+      tiles.forEach(t => { t.open = shouldOpen; });
+      if (btn) {
+        btn.textContent = shouldOpen ? '🔼 Alle Erklärungen zuklappen' : '💡 Alle Erklärungen aufklappen';
+      }
+    }
+  </script>
 </body>
 </html>
