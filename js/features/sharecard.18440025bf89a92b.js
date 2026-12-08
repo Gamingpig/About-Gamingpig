@@ -78,36 +78,8 @@ window.generateShareCard = function() {
             loadArtAndRun(artSrc, (artImg) => downloadSharecardDesign(SHARECARD_DESIGNS[0], artImg, title, artist), 1200);
         };
 
-        // Cache für echte Wrapped-Coverbilder (Artists & Tracks)
-        const wrappedImgCache = new Map();
-        function preloadWrappedImages(onUpdate) {
-            const pack = (window.OFFICIAL_SPOTIFY_WRAPPED && window.OFFICIAL_SPOTIFY_WRAPPED.sp_2026) || null;
-            if (!pack) return;
-            const urls = [];
-            (pack.topArtists || []).slice(0, 5).forEach(a => { if (a.cover) urls.push(a.cover); });
-            (pack.tracks || []).slice(0, 5).forEach(t => { if (t.cover) urls.push(t.cover); });
-            urls.forEach(url => {
-                if (wrappedImgCache.has(url)) return;
-                wrappedImgCache.set(url, null);
-                const im = new Image();
-                im.crossOrigin = 'anonymous';
-                im.onload = () => {
-                    wrappedImgCache.set(url, im);
-                    if (typeof onUpdate === 'function') onUpdate();
-                };
-                im.onerror = () => {};
-                im.src = url;
-            });
-        }
-
-        // NEW: Zwanzig Share-Card-Designs inkl. sechs daten-echter Spotify Wrapped 2026 Karten.
+        // NEW: Vierzehn bewährte Share-Card-Designs (experimentelle Wrapped-26-Decks liegen in QA).
         const SHARECARD_DESIGNS = [
-            { id: 'wrapped-top-artists', label: 'Wrapped 26 · Top Artists (5×)', draw: drawShareCardWrappedTopArtists },
-            { id: 'wrapped-hoerzeit', label: 'Wrapped 26 · Hörzeit 307k', draw: drawShareCardWrappedHoerzeit },
-            { id: 'wrapped-top-songs', label: 'Wrapped 26 · Top 5 Songs', draw: drawShareCardWrappedTopSongs },
-            { id: 'wrapped-top-genres', label: 'Wrapped 26 · Top Genres', draw: drawShareCardWrappedTopGenres },
-            { id: 'wrapped-sound-status', label: 'Wrapped 26 · Sound Status', draw: drawShareCardWrappedSoundStatus },
-            { id: 'wrapped-lightbeam', label: 'Wrapped 26 · My 2026', draw: drawShareCardWrappedLightbeam },
             { id: 'classic', label: 'Classic', draw: drawShareCardClassic },
             { id: 'minimal', label: 'Minimal', draw: drawShareCardMinimal },
             { id: 'poster', label: 'Poster', draw: drawShareCardPoster },
@@ -137,17 +109,6 @@ window.generateShareCard = function() {
                     <span class="sc-label">${escapeHTML(d.label)}</span>
                 </div>`).join('');
 
-            const redrawAll = () => {
-                if (!overlay.classList.contains('sc-active')) return;
-                SHARECARD_DESIGNS.forEach((d, i) => {
-                    const cell = grid.children[i];
-                    if (!cell) return;
-                    const canvas = cell.querySelector('canvas');
-                    const ctx = canvas.getContext('2d');
-                    try { d.draw(ctx, 240, 320, artImg, title, artist); } catch (e) {}
-                });
-            };
-
             SHARECARD_DESIGNS.forEach((d, i) => {
                 const cell = grid.children[i];
                 const canvas = cell.querySelector('canvas');
@@ -157,12 +118,6 @@ window.generateShareCard = function() {
             });
 
             overlay.classList.add('sc-active');
-            let repaintQueued = false;
-            preloadWrappedImages(() => {
-                if (repaintQueued) return;
-                repaintQueued = true;
-                requestAnimationFrame(() => { repaintQueued = false; redrawAll(); });
-            });
             pushOverlayHistory();
         }
 
