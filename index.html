@@ -34826,6 +34826,11 @@ window.setLyricsStyle = function(style) {
                 else if (mArtist) mArtist.innerText = t('standby_idle_subtitle') || "Genieße die Stille";
                 const artistBadgeOffline = document.getElementById('artist-info-badge');
                 if (artistBadgeOffline) artistBadgeOffline.classList.add('hidden');
+                const trackArtistElOffline = document.getElementById('track-artist');
+                if (trackArtistElOffline) {
+                    trackArtistElOffline.classList.add('pointer-events-none');
+                    trackArtistElOffline.classList.remove('cursor-pointer', 'hover:text-white');
+                }
                 if (mHeader) mHeader.innerText = t('status_offline') || "GAMINGPIG IS OFFLINE";
                 if (mDot) mDot.className = "h-1 w-1 xxs:h-1.5 xxs:w-1.5 xs:h-2 xs:w-2 rounded-full bg-blue-500";
                 if (isDashboardOpen) {
@@ -35289,8 +35294,15 @@ window.setLyricsStyle = function(style) {
                 }
                 if (lyricsMiniArtist) { lyricsMiniArtist.innerText = rawArtist; lyricsMiniArtist.removeAttribute('data-i18n-placeholder'); }
                 const artistBadge = document.getElementById('artist-info-badge');
+                const hasValidArtist = !!(isPlaying && rawArtist && rawArtist !== 'Genieße die Stille' && rawArtist !== 'Unknown');
                 if (artistBadge) {
-                    artistBadge.classList.toggle('hidden', !isPlaying || !rawArtist || rawArtist === 'Genieße die Stille' || rawArtist === 'Unknown');
+                    artistBadge.classList.toggle('hidden', !hasValidArtist);
+                }
+                const trackArtistEl = document.getElementById('track-artist');
+                if (trackArtistEl) {
+                    trackArtistEl.classList.toggle('pointer-events-none', !hasValidArtist);
+                    trackArtistEl.classList.toggle('cursor-pointer', hasValidArtist);
+                    trackArtistEl.classList.toggle('hover:text-white', hasValidArtist);
                 }
                 // Provider-Name im Status-Chip anzeigen (z.B. "Spotify")
                 const mText = document.getElementById('status-text');
@@ -36946,13 +36958,10 @@ window.setLyricsStyle = function(style) {
         }
 
         window.openArtistModal = function(customArtist) {
-            const requestId = ++artistRequestSequence;
-            document.body.classList.add('artist-modal-open'); document.body.style.overflow = 'hidden';
-            playUISound('pop');
-            haptic(15);
-            haptic(15);
             let artistName = customArtist || currentRawArtist || (mArtist ? mArtist.innerText : '');
-            if (!artistName || artistName.includes('Genieße die Stille') || artistName.includes('Unknown') || artistName.includes('Offline')) {
+            const idleSub = (typeof t === 'function' ? String(t('standby_idle_subtitle') || '') : '');
+            const isIdleArtist = !artistName || (idleSub && artistName.includes(idleSub)) || /Genieße die Stille|Enjoy the silence|Disfruta del silencio|hors ligne|offline|çevrimdışı|Unknown|Keine Wiedergabe/i.test(artistName);
+            if (isIdleArtist || (!customArtist && !currentRawArtist)) {
                 return;
             }
             artistName = artistName.replace(/\s*•\s*From Smart Shuffle/gi, '').trim();
@@ -36961,6 +36970,12 @@ window.setLyricsStyle = function(style) {
             const card = document.getElementById('artist-modal-card');
             const glow = document.getElementById('artist-modal-glow');
             if (!modal) return;
+
+            const requestId = ++artistRequestSequence;
+            document.body.classList.add('artist-modal-open'); document.body.style.overflow = 'hidden';
+            playUISound('pop');
+            haptic(15);
+            haptic(15);
 
             // UI Initialisierung mit sanfter Einflug-Animation
             modal.classList.remove('hidden');
