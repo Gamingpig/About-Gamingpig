@@ -10,8 +10,8 @@
 
 const API_URL = "https://npc-api.aikins.xyz/v1/users/gamingpig/now";
 const STATSFM_URL = "https://api.stats.fm/api/v1/users/gamingpig/streams/current";
-const DEFAULT_URL = "https://gamingpig.github.io/about-qa/?mode=standby";
-const FALLBACK_ART = "https://gamingpig.github.io/about-qa/og-v2.jpg";
+const DEFAULT_URL = "https://gamingpig.github.io/About-Gamingpig/?mode=standby";
+const FALLBACK_ART = "https://gamingpig.github.io/About-Gamingpig/og-v2.jpg";
 
 // Parameter-Auswertung für Styling & Ziel-URL
 const WIDGET_PARAM = (typeof args !== 'undefined' && args.widgetParameter) ? args.widgetParameter.trim().toLowerCase() : "liquid";

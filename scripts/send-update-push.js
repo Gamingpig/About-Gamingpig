@@ -3,8 +3,13 @@ const path = require('path');
 const webPush = require('web-push');
 
 const VAPID_PUBLIC_KEY = process.env.VAPID_PUBLIC_KEY || 'BItv0vIf2FPn11TcGv_5Nyp1YHE4c6e7lYHWRONDnGL-ca7EPMbD_DlzkMlB_InZEVJEFASPhkMwOLnPRRxfX-w';
-const VAPID_PRIVATE_KEY = process.env.VAPID_PRIVATE_KEY || 'cS5HGxWt9nsqWNAs_7ljuydLqf8D9uqkYh1WRkM3X8Q';
+const VAPID_PRIVATE_KEY = process.env.VAPID_PRIVATE_KEY || '';
 const VAPID_SUBJECT = 'mailto:support@gamingpig.de';
+
+if (!VAPID_PRIVATE_KEY) {
+    console.error('❌ VAPID_PRIVATE_KEY environment variable is required.');
+    process.exit(1);
+}
 
 webPush.setVapidDetails(
     VAPID_SUBJECT,

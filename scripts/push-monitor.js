@@ -9,18 +9,23 @@ const path = require('path');
 const webPush = require('web-push');
 
 const VAPID_PUBLIC_KEY = process.env.VAPID_PUBLIC_KEY || 'BItv0vIf2FPn11TcGv_5Nyp1YHE4c6e7lYHWRONDnGL-ca7EPMbD_DlzkMlB_InZEVJEFASPhkMwOLnPRRxfX-w';
-const VAPID_PRIVATE_KEY = process.env.VAPID_PRIVATE_KEY || 'cS5HGxWt9nsqWNAs_7ljuydLqf8D9uqkYh1WRkM3X8Q';
+const VAPID_PRIVATE_KEY = process.env.VAPID_PRIVATE_KEY || '';
 const VAPID_SUBJECT = 'mailto:support@gamingpig.de';
 
-webPush.setVapidDetails(
-    VAPID_SUBJECT,
-    VAPID_PUBLIC_KEY,
-    VAPID_PRIVATE_KEY
-);
+const PUSH_ENABLED = Boolean(VAPID_PUBLIC_KEY && VAPID_PRIVATE_KEY);
+if (PUSH_ENABLED) {
+    webPush.setVapidDetails(
+        VAPID_SUBJECT,
+        VAPID_PUBLIC_KEY,
+        VAPID_PRIVATE_KEY
+    );
+} else {
+    console.warn('⚠️ VAPID_PRIVATE_KEY not set in environment — Web Push dispatch disabled for this run.');
+}
 
 const SUBSCRIBERS_FILE = path.join(__dirname, '..', 'data', 'subscribers.json');
-const PUSH_SYNC_TOPIC = process.env.PUSH_SYNC_TOPIC || 'gamingpig_push_sub_vault_9f8a2b3c4d5e';
-const PUSH_SYNC_URL = `https://ntfy.sh/${PUSH_SYNC_TOPIC}`;
+const PUSH_SYNC_TOPIC = process.env.PUSH_SYNC_TOPIC || '';
+const PUSH_SYNC_URL = PUSH_SYNC_TOPIC ? `https://ntfy.sh/${PUSH_SYNC_TOPIC}` : '';
 
 function loadSubscribers() {
     try {
@@ -82,6 +87,7 @@ async function sendWelcomePush(sub) {
         welcomeBody = welcomePayload.translations[subLang].body;
     }
 
+    if (!PUSH_ENABLED) return;
     await webPush.sendNotification(sub, JSON.stringify({
         broadcastId: 'welcome_' + Date.now(),
         title: welcomeTitle,
@@ -97,6 +103,10 @@ async function sendWelcomePush(sub) {
 }
 
 async function syncPendingSubscribersFromQueue() {
+    if (!PUSH_SYNC_URL) {
+        console.log('ℹ️ PUSH_SYNC_TOPIC not set; skipping queue sync.');
+        return;
+    }
     console.log('🔄 Checking for pending push subscriptions in server queue...');
     try {
         const controller = new AbortController();
@@ -184,6 +194,10 @@ async function syncPendingSubscribersFromQueue() {
 }
 
 async function sendPushToAll(payload) {
+    if (!PUSH_ENABLED) {
+        console.log('ℹ️ Skipping Web Push broadcast because VAPID_PRIVATE_KEY is not set.');
+        return;
+    }
     let subscribers = loadSubscribers();
     if (subscribers.length === 0) {
         console.log('No registered push subscribers found in data/subscribers.json.');
@@ -467,7 +481,7 @@ async function main() {
                     body: 'Yeni özellikler ve iyileştirmeler içeren güncelleme yayınlandı!'
                 }
             },
-            url: 'https://gamingpig.github.io/About-Gamingpig/release-v24-115.html'
+            url: 'https://gamingpig.github.io/About-Gamingpig/release.html'
         });
         return;
     }
