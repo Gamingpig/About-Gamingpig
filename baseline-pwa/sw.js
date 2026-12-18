@@ -7,11 +7,11 @@
 // - Kontrollierte Übernahme: Nutzer-gesteuerte Aktivierung via Update-Center
 // ==============================================================================
 
-const SW_VERSION = "24.245.160";
+const SW_VERSION = "24.245.149";
 const CURRENT_CACHE_VERSION = `gamingpig-cache-v${SW_VERSION}`;
 const CACHE_NAME = CURRENT_CACHE_VERSION;
 
-// Wichtige Offline-Kerndateien (Baseline v24.245.160)
+// Wichtige Offline-Kerndateien (Baseline v24.245.149)
 const PRECACHE_URLS = [
     "./",
     "./index.html",

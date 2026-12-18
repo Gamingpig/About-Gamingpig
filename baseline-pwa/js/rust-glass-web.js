@@ -208,7 +208,7 @@
     var toggleIds = [
       { id: 'btn-toggle-reduced-transparency', check: function () { return document.documentElement.classList.contains('gp-reduced-transparency'); } },
       { id: 'btn-toggle-liquid', check: function () { return document.body.classList.contains('liquid-glass-active'); } },
-      { id: 'btn-toggle-perf', check: function () { return document.body.classList.contains('low-end'); } },
+      { id: 'btn-toggle-perf', check: function () { return !document.body.classList.contains('low-end'); } },
       { id: 'btn-toggle-song-animation', check: function () { return readStore('gp_song_change_animation') !== 'false'; } },
       { id: 'btn-toggle-auto-update-overlay', check: function () { return readStore('gp_auto_update_overlay_track') === 'true'; } },
       { id: 'btn-settings-toggle-canvas', check: function () { return readStore('canvasEnabled') !== 'false'; } },
@@ -398,7 +398,7 @@
       { id: 'layout-toggle-btn', accent: '99, 102, 241', icon: '165, 180, 252', check: function () { var p = readStore('gp_layout_pref') || readStore('layoutPreference'); return p === 'desktop' || p === 'mobile'; } },
       { id: 'standby-toggle', accent: '249, 115, 22', icon: '253, 186, 116', check: function () { return document.body.classList.contains('standby-mode'); } },
       { id: 'settings-global-toggle', accent: '236, 72, 153', icon: '249, 168, 212', check: function () { var m = document.getElementById('settings-modal'); return !!(m && !m.classList.contains('hidden')); } },
-      { id: 'perf-toggle', accent: '52, 211, 153', icon: '110, 231, 183', check: function () { return document.body.classList.contains('low-end'); } },
+      { id: 'perf-toggle', accent: '52, 211, 153', icon: '110, 231, 183', check: function () { return !document.body.classList.contains('low-end'); } },
       { id: 'theme-toggle', accent: '250, 204, 21', icon: '253, 224, 71', check: function () { return document.documentElement.classList.contains('dark'); } }
     ];
 
@@ -429,23 +429,13 @@
     }
   }
 
-  var url = 'js/rust-glass-engine.wasm?v=24.245.160';
+  var url = 'js/rust-glass-engine.wasm?v=24.245.149';
   (typeof WebAssembly.instantiateStreaming === 'function'
     ? WebAssembly.instantiateStreaming(fetch(url), {})
     : fetch(url).then(function (r) { return r.arrayBuffer(); }).then(function (b) { return WebAssembly.instantiate(b, {}); })
   ).then(function (res) {
     wasm = res.instance.exports;
     window.__GP_RUST_GLASS_WASM__ = true;
-    window.__GP_RUST_WASM_EXPORTS__ = wasm;
-    try {
-      var badge = document.getElementById('gp-instant-shell-badge');
-      if (badge && wasm.rg_build_boot_status && wasm.rg_get_boot_status_len) {
-        var isDark = document.documentElement.classList.contains('dark') ? 1 : 0;
-        var ptr = wasm.rg_build_boot_status(isDark, 24, 245, 160);
-        var len = wasm.rg_get_boot_status_len();
-        badge.textContent = new TextDecoder().decode(new Uint8Array(wasm.memory.buffer, ptr, len));
-      }
-    } catch (_) {}
     window.syncRustGlassTint = syncOptics;
     injectRustCss(wasm);
     syncOptics();
